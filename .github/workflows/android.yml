@@ -55,17 +55,17 @@ jobs:
           cache: gradle
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: 'platform-tools'
 
-      - name: Accept Android SDK licenses and install required packages
+      - name: Install required Android SDK packages
         shell: bash
         run: |
           set -euo pipefail
-          # Ignore SIGPIPE from `yes` when sdkmanager closes stdin after accepting licenses.
-          set +o pipefail
-          yes | sdkmanager --licenses > /dev/null
-          set -o pipefail
-          sdkmanager --install "platform-tools" "build-tools;36.0.0" "platforms;android-37.2"
+          sdkmanager --install "build-tools;36.0.0" "platforms;android-37.2"
           sdkmanager --list_installed
 
       - name: Generate aboutLibraries.json (FOSS)
