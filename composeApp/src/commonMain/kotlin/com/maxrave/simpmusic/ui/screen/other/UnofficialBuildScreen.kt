@@ -24,6 +24,9 @@ import simpmusic.composeapp.generated.resources.download
 import simpmusic.composeapp.generated.resources.modified_build_message
 import simpmusic.composeapp.generated.resources.modified_build_title
 
+// TODO(SongsOfIndia): Set official Songs of India download URL when published.
+private const val OFFICIAL_DOWNLOAD_URL = ""
+
 /** Replaces the whole app on a repackaged copy, inside App's own theme. Nothing here leads back into it. */
 @Composable
 fun UnofficialBuildScreen() {
@@ -48,16 +51,18 @@ fun UnofficialBuildScreen() {
             textAlign = TextAlign.Center,
             modifier = Modifier.widthIn(max = 480.dp),
         )
-        Button(
-            onClick = { openUrl("https://simpmusic.org/download") },
-            modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
-        ) {
-            // typo() bakes a body colour into its styles; the label must take the button's own.
-            Text(
-                text = stringResource(Res.string.download),
-                style = typo().labelSmall,
-                color = MaterialTheme.colorScheme.onPrimary,
-            )
+        if (OFFICIAL_DOWNLOAD_URL.isNotBlank()) {
+            Button(
+                onClick = { openUrl(OFFICIAL_DOWNLOAD_URL) },
+                modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth(),
+            ) {
+                // typo() bakes a body colour into its styles; the label must take the button's own.
+                Text(
+                    text = stringResource(Res.string.download),
+                    style = typo().labelSmall,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            }
         }
     }
 }

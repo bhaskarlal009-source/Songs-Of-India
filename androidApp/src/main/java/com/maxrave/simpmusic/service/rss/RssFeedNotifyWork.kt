@@ -39,6 +39,11 @@ class RssFeedNotifyWork(
 
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
+            // RSS notifications are disabled until Songs of India configures its own feed URL.
+            if (FEED_URL.isBlank()) {
+                Logger.d(TAG, "doWork: RSS feed URL is not configured, skipping")
+                return@withContext Result.success()
+            }
             // Record nothing while notifications are off, so posts still inside the window
             // are shown once the user allows them instead of being marked as pushed unseen.
             if (!NotificationManagerCompat.from(applicationContext).areNotificationsEnabled()) {
@@ -90,7 +95,7 @@ class RssFeedNotifyWork(
                 connectTimeout = 15_000
                 readTimeout = 15_000
                 requestMethod = "GET"
-                setRequestProperty("User-Agent", "SimpMusic")
+                setRequestProperty("User-Agent", "SongsOfIndia")
             }
         return try {
             connection.inputStream.bufferedReader().use { it.readText() }
@@ -170,7 +175,8 @@ class RssFeedNotifyWork(
 
     companion object {
         private const val TAG = "RssFeedNotifyWork"
-        const val FEED_URL = "https://www.simpmusic.org/rss.xml"
+        // TODO(SongsOfIndia): Set official Songs of India RSS feed URL when published.
+        const val FEED_URL = ""
 
         // The only link form the old maxrave.dev feed served: https://maxrave.dev/articles/<slug>.
         private const val LEGACY_POST_URL = "https://maxrave.dev/articles/"

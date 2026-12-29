@@ -846,6 +846,38 @@ buildkonfig {
         buildConfigField(STRING, "versionName", versionName)
         buildConfigField(INT, "versionCode", "$versionCode")
 
+        // TODO(SongsOfIndia): Set OFFICIAL_CERT_SHA256 (comma-separated SHA-256 hex digests
+        // of official release signing certificates) in local.properties or via -POFFICIAL_CERT_SHA256=...
+        val rawOfficialCertSha256 =
+            (project.findProperty("OFFICIAL_CERT_SHA256") as? String)
+                ?.takeIf { it.isNotBlank() }
+                ?: runCatching {
+                    val properties = Properties()
+                    rootProject.file("local.properties").inputStream().use { properties.load(it) }
+                    properties.getProperty("OFFICIAL_CERT_SHA256")
+                }.getOrNull()
+                ?: ""
+        val officialCertSha256 =
+            if (rawOfficialCertSha256.isBlank()) {
+                ""
+            } else {
+                require(rawOfficialCertSha256.none { it == '"' || it == '\\' || it == '\n' || it == '\r' }) {
+                    "OFFICIAL_CERT_SHA256 must not contain quotes, backslashes, or newlines."
+                }
+                val sha256Pattern = Regex("^[0-9a-f]{64}$")
+                val cleanupPattern = Regex("[:\\s]+")
+                val normalized =
+                    rawOfficialCertSha256
+                        .split(",")
+                        .map { it.lowercase().replace(cleanupPattern, "") }
+                require(normalized.isNotEmpty() && normalized.all { it.matches(sha256Pattern) }) {
+                    "OFFICIAL_CERT_SHA256 must be one or more comma-separated 64-character SHA-256 hex fingerprints " +
+                        "(colons and whitespace are allowed)."
+                }
+                normalized.joinToString(",")
+            }
+        buildConfigField(STRING, "officialCertSha256", officialCertSha256)
+
         if (isFullBuild) {
             try {
                 println("Full build detected, enabling Sentry DSN")

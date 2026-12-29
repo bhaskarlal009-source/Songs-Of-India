@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.viewModelScope
 import com.maxrave.common.AppIdentity
 import com.maxrave.common.Config
+import com.maxrave.simpmusic.BuildKonfig
 import com.maxrave.common.Config.ALBUM_CLICK
 import com.maxrave.common.Config.DOWNLOAD_CACHE
 import com.maxrave.common.Config.PLAYLIST_CLICK
@@ -1358,8 +1359,12 @@ class SharedViewModel(
     }
 
     /**
-     * [signingCerts]: SHA-256 hex of each certificate this APK is signed with. A failed fetch leaves
-     * the app usable — it plays offline, and an unknown answer must not lock out our own users.
+     * Verifies release app identity against [Config.OFFICIAL_PACKAGE_NAMES] and, when configured,
+     * pinned SHA-256 signing certificate digests from [BuildKonfig.officialCertSha256].
+     *
+     * Does not query upstream SimpMusic F-Droid metadata. If [BuildKonfig.officialCertSha256] is
+     * non-blank, it must contain valid 64-character SHA-256 hex digests and at least one signing
+     * certificate on the APK must match; empty certificate lists and malformed pins are rejected.
      */
     fun checkOfficialBuild(
         packageName: String,
@@ -1369,15 +1374,38 @@ class SharedViewModel(
             _isOfficialBuild.value = false
             return
         }
-        viewModelScope.launch {
-            updateRepository.getFdroidSigningKeys().collect { response ->
-                val keys = response.data
-                // No certificate read at all is an unknown answer, and unknown never blocks.
-                if (response is Resource.Success && keys != null && signingCerts.isNotEmpty() && keys.none { it in signingCerts }) {
-                    _isOfficialBuild.value = false
-                }
+        val sha256Pattern = Regex("^[0-9a-f]{64}$")
+        val cleanupPattern = Regex("[:\\s]+")
+        val rawPinConfig = BuildKonfig.officialCertSha256
+
+        if (rawPinConfig.isNotBlank()) {
+            val rawEntries =
+                rawPinConfig
+                    .split(",")
+                    .map { it.lowercase().replace(cleanupPattern, "") }
+            val hasMalformedEntry = rawEntries.any { !it.matches(sha256Pattern) }
+            val pinnedCerts = rawEntries.filter { it.matches(sha256Pattern) }
+
+            if (hasMalformedEntry || pinnedCerts.isEmpty()) {
+                log("Invalid OFFICIAL_CERT_SHA256 configuration; rejecting release build.", LogLevel.ERROR)
+                _isOfficialBuild.value = false
+                return
             }
+
+            val normalizedSigningCerts =
+                signingCerts
+                    .map { it.lowercase().replace(cleanupPattern, "") }
+                    .filter { it.matches(sha256Pattern) }
+
+            if (normalizedSigningCerts.isEmpty() || pinnedCerts.none { it in normalizedSigningCerts }) {
+                _isOfficialBuild.value = false
+            }
+            return
         }
+
+        // TODO(SongsOfIndia): Pin official release signing cert SHA-256 via OFFICIAL_CERT_SHA256
+        // in local.properties or CI Gradle properties so release builds enforce cert verification.
+        log("Official release signing certificate pin (OFFICIAL_CERT_SHA256) is not configured yet.", LogLevel.WARN)
     }
 
     fun stopPlayer() {

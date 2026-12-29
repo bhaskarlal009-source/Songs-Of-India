@@ -930,6 +930,8 @@ fun App(
 
                 if (shouldShowUpdateDialog) {
                     val response = updateData ?: return@Scaffold
+                    // TODO(SongsOfIndia): Set official Songs of India release download URL when published.
+                    val downloadUrl = ""
                     AlertDialog(
                         properties =
                             DialogProperties(
@@ -941,17 +943,19 @@ fun App(
                             viewModel.showedUpdateDialog = false
                         },
                         confirmButton = {
-                            TextButton(
-                                onClick = {
-                                    shouldShowUpdateDialog = false
-                                    viewModel.showedUpdateDialog = false
-                                    openUrl("https://simpmusic.org/download")
-                                },
-                            ) {
-                                Text(
-                                    stringResource(Res.string.download),
-                                    style = typo().bodySmall,
-                                )
+                            if (downloadUrl.isNotBlank()) {
+                                TextButton(
+                                    onClick = {
+                                        shouldShowUpdateDialog = false
+                                        viewModel.showedUpdateDialog = false
+                                        openUrl(downloadUrl)
+                                    },
+                                ) {
+                                    Text(
+                                        stringResource(Res.string.download),
+                                        style = typo().bodySmall,
+                                    )
+                                }
                             }
                         },
                         dismissButton = {
