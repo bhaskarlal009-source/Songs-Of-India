@@ -1,9 +1,10 @@
-name: Build release APK (FOSS)
+name: Songs of India Android CI
+
 on:
   workflow_dispatch:
   push:
     branches:
-      - 'dev'
+      - 'songs-of-india-dev'
     paths-ignore:
       - 'README.md'
       - 'fastlane/**'
@@ -12,7 +13,8 @@ on:
       - '.github/FUNDING.yml'
       - '.github/ISSUE_TEMPLATE/**'
   pull_request:
-    branches: [ dev ]
+    branches:
+      - 'songs-of-india-dev'
     paths-ignore:
       - 'README.md'
       - 'fastlane/**'
@@ -22,145 +24,67 @@ on:
       - '.github/ISSUE_TEMPLATE/**'
 
 jobs:
-  build:
+  build-debug:
+    name: Build Songs of India Debug APK (FOSS)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - name: Checkout repository and submodules
+        uses: actions/checkout@v6
         with:
-          submodules: 'recursive'
+          submodules: recursive
 
-      - name: set up JDK 21
+      - name: Verify forked core submodule checkout
+        shell: bash
+        run: |
+          set -euo pipefail
+          SUBMODULE_URL="$(git config --file .gitmodules --get submodule.core.url)"
+          EXPECTED_CORE="$(git ls-tree HEAD core | awk '{print $3}')"
+          ACTUAL_CORE="$(git -C core rev-parse HEAD)"
+          echo "Submodule URL: $SUBMODULE_URL"
+          echo "Expected core: $EXPECTED_CORE"
+          echo "Actual core:   $ACTUAL_CORE"
+          test "$SUBMODULE_URL" = "https://github.com/bhaskarlal009-source/core"
+          test -n "$EXPECTED_CORE"
+          test "$ACTUAL_CORE" = "$EXPECTED_CORE"
+
+      - name: Set up JDK 21
         uses: actions/setup-java@v4
         with:
           java-version: 21
-          distribution: "microsoft"
-          cache: 'gradle'
+          distribution: microsoft
+          cache: gradle
 
-      - name: Update build product flavor
-        run: |
-          echo "" >> ./gradle.properties
-          echo "isFullBuild=true" >> ./gradle.properties
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
 
-      - name: Update Sentry Secrets
-        env:
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          echo 'SENTRY_DSN=${{ secrets.SENTRY_DSN }}' > ./local.properties
-          echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> ./local.properties
-
-      - name: Update Last.fm secrets
-        env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" >> ./local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> ./local.properties
-          echo "DISCORD_CLIENT_ID=${{ secrets.DISCORD_CLIENT_ID }}" >> ./local.properties
-
-      - name: Generate aboutLibraries.json
-        run: ./gradlew exportLibraryDefinitions
-
-      - name: Build release APK
-        run: ./gradlew androidApp:assembleRelease
-
-      - name: Check build-tools version
+      - name: Accept Android SDK licenses and install required packages
         shell: bash
         run: |
-          BUILD_TOOL_VERSION=$(ls /usr/local/lib/android/sdk/build-tools/ | tail -n 1)
-          echo "BUILD_TOOL_VERSION=$BUILD_TOOL_VERSION" >> $GITHUB_ENV
-          echo Last build tool version is: $BUILD_TOOL_VERSION
+          set -euo pipefail
+          # Ignore SIGPIPE from `yes` when sdkmanager closes stdin after accepting licenses.
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager --install "platform-tools" "build-tools;36.0.0" "platforms;android-37.2"
+          sdkmanager --list_installed
 
-      # A pull request from a fork gets no secrets, so it only checks that the APK builds.
-      - uses: kevin-david/zipalign-sign-android-release@v2
-        id: sign_app
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        with:
-          releaseDirectory: androidApp/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-          zipAlign: true
-        env:
-            BUILD_TOOLS_VERSION: ${{ env.BUILD_TOOL_VERSION }}
+      - name: Generate aboutLibraries.json (FOSS)
+        run: ./gradlew exportLibraryDefinitions -PisFullBuild=false
 
-      - name: Upload APK
-        if: steps.sign_app.outcome == 'success'
-        uses: actions/upload-artifact@v4
-        with:
-          name: app
-          path: androidApp/build/outputs/apk/release/*-signed.apk
+      - name: Build debug APK (FOSS)
+        run: ./gradlew :androidApp:assembleDebug -PisFullBuild=false
 
-  # SimpMusic for vivo (vivoAndroidApp, com.spotify.music), same Full build as above.
-  build-vivo:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v6
-        with:
-          submodules: 'recursive'
-
-      - name: set up JDK 21
-        uses: actions/setup-java@v4
-        with:
-          java-version: 21
-          distribution: "microsoft"
-          cache: 'gradle'
-
-      - name: Update build product flavor
-        run: |
-          echo "" >> ./gradle.properties
-          echo "isFullBuild=true" >> ./gradle.properties
-
-      - name: Update Sentry Secrets
-        env:
-          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
-          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
-        run: |
-          echo 'SENTRY_DSN=${{ secrets.SENTRY_DSN }}' > ./local.properties
-          echo "SENTRY_AUTH_TOKEN=${{ secrets.SENTRY_AUTH_TOKEN }}" >> ./local.properties
-
-      - name: Update Last.fm secrets
-        env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_SECRET: ${{ secrets.LASTFM_SECRET }}
-          DISCORD_CLIENT_ID: ${{ secrets.DISCORD_CLIENT_ID }}
-        run: |
-          echo "LASTFM_API_KEY=${{ secrets.LASTFM_API_KEY }}" >> ./local.properties
-          echo "LASTFM_SECRET=${{ secrets.LASTFM_SECRET }}" >> ./local.properties
-          echo "DISCORD_CLIENT_ID=${{ secrets.DISCORD_CLIENT_ID }}" >> ./local.properties
-
-      - name: Generate aboutLibraries.json
-        run: ./gradlew exportLibraryDefinitions
-
-      - name: Build vivo release APK
-        run: ./gradlew vivoAndroidApp:assembleRelease
-
-      - name: Check build-tools version
+      - name: Verify debug APK output
         shell: bash
         run: |
-          BUILD_TOOL_VERSION=$(ls /usr/local/lib/android/sdk/build-tools/ | tail -n 1)
-          echo "BUILD_TOOL_VERSION=$BUILD_TOOL_VERSION" >> $GITHUB_ENV
-          echo Last build tool version is: $BUILD_TOOL_VERSION
+          set -euo pipefail
+          ls -lh androidApp/build/outputs/apk/debug/
+          test -n "$(find androidApp/build/outputs/apk/debug -maxdepth 1 -name '*.apk' -print -quit)"
 
-      # A pull request from a fork gets no secrets, so it only checks that the APK builds.
-      - uses: kevin-david/zipalign-sign-android-release@v2
-        id: sign_app
-        if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
-        with:
-          releaseDirectory: vivoAndroidApp/build/outputs/apk/release
-          signingKeyBase64: ${{ secrets.SIGNING_KEY }}
-          alias: ${{ secrets.ALIAS }}
-          keyStorePassword: ${{ secrets.KEY_STORE_PASSWORD }}
-          keyPassword: ${{ secrets.KEY_PASSWORD }}
-          zipAlign: true
-        env:
-            BUILD_TOOLS_VERSION: ${{ env.BUILD_TOOL_VERSION }}
-
-      - name: Upload APK
-        if: steps.sign_app.outcome == 'success'
+      - name: Upload debug APK artifact
+        if: success()
         uses: actions/upload-artifact@v4
         with:
-          name: app-vivo
-          path: vivoAndroidApp/build/outputs/apk/release/*-signed.apk
+          name: Songs-of-India-debug-apk
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
