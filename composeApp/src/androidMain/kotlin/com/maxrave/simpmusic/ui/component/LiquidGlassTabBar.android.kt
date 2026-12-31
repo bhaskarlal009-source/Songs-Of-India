@@ -4,7 +4,7 @@ import android.os.SystemClock
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.MutatorMutex
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.IntSize
@@ -199,7 +201,12 @@ fun LiquidGlassTabBar(
         // bar and the mini player read as one material (drawInteractiveGlass, no white veil).
         // barInteraction makes the whole capsule respond to a press (scale + touch glow) like iOS;
         // it's observe-only, so tab taps and the blob drag keep working.
-        Box(Modifier.matchParentSize().drawInteractiveGlass(isDark, backdrop, layer, { luminance.value }, CapsuleShape, barInteraction))
+        Box(
+            Modifier
+                .matchParentSize()
+                .drawInteractiveGlass(isDark, backdrop, layer, { luminance.value }, CapsuleShape, barInteraction)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f), CapsuleShape),
+        )
 
         // The bar may be handed any width from the folded circle up to its full width, and the glass
         // above follows it. The blob and the tabs keep their full-width layout and are clipped to
@@ -286,6 +293,8 @@ fun LiquidGlassTabBar(
                             selected = currentIndex == position,
                             width = tabWidth,
                         ) {
+                            // Clear any prior drag state so snapshotFlow won't emit a duplicate callback.
+                            draggedFlag[0] = false
                             if (position == currentIndex) {
                                 // Re-tapping the active tab: snapshotFlow won't fire (state unchanged),
                                 // so call onTabSelected directly to keep the reload / scroll-to-top behaviour.
@@ -336,13 +345,14 @@ private fun LiquidGlassTab(
     width: Dp,
     onClick: () -> Unit,
 ) {
-    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
     Column(
         Modifier
             .width(width)
             .fillMaxHeight()
             .clip(CapsuleShape)
-            .clickable(
+            .selectable(
+                selected = selected,
                 interactionSource = null,
                 indication = null,
                 role = Role.Tab,
@@ -358,6 +368,7 @@ private fun LiquidGlassTab(
                 style = typo().bodySmall,
                 color = color,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
             )
         }
     }

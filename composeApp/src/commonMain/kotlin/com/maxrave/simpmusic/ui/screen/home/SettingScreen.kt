@@ -154,6 +154,7 @@ import com.maxrave.simpmusic.ui.icon.Error
 import com.maxrave.simpmusic.ui.icon.PeopleAlt
 import com.maxrave.simpmusic.ui.icon.PlaylistAdd
 import com.maxrave.simpmusic.ui.icon.SimpIcons
+import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.AppLogDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.CreditDestination
 import com.maxrave.simpmusic.ui.navigation.destination.login.DiscordLoginDestination
@@ -194,6 +195,7 @@ import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.app_icon_close_warning
+import simpmusic.composeapp.generated.resources.view_listening_analytics
 import simpmusic.composeapp.generated.resources.app_icon_liquid_glass
 import simpmusic.composeapp.generated.resources.app_icon_minimalism_dark
 import simpmusic.composeapp.generated.resources.app_icon_minimalism_light
@@ -231,6 +233,7 @@ import com.maxrave.simpmusic.ui.icon.Search
 import androidx.compose.ui.text.style.TextOverflow
 import simpmusic.composeapp.generated.resources.ai_model_id_required
 import simpmusic.composeapp.generated.resources.ai_provider
+import simpmusic.composeapp.generated.resources.analytics
 import simpmusic.composeapp.generated.resources.anonymous
 import simpmusic.composeapp.generated.resources.app_log
 import simpmusic.composeapp.generated.resources.app_log_description
@@ -1875,6 +1878,13 @@ fun SettingScreen(
             // and the button that erases it belong together.
             item(key = "listening_history") {
                 SettingGroup(title = stringResource(Res.string.listening_history)) {
+                    if (localTrackingEnabled) {
+                        SettingItem(
+                            title = stringResource(Res.string.analytics),
+                            subtitle = stringResource(Res.string.view_listening_analytics),
+                            onClick = { navController.navigate(AnalyticsDestination) },
+                        )
+                    }
                     SettingItem(
                         title = stringResource(Res.string.local_tracking_title),
                         subtitle = stringResource(Res.string.local_tracking_description),

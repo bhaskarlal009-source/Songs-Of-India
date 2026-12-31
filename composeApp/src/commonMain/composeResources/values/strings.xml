@@ -47,6 +47,8 @@
     <string name="restore_failed">Restore Failed</string>
     <string name="restore_success">Restore Success</string>
     <string name="search">Search</string>
+    <string name="explore">Explore</string>
+    <string name="profile">Profile</string>
     <string name="songs">Songs</string>
     <string name="albums">Albums</string>
     <string name="playlists">Playlists</string>
@@ -1178,4 +1180,6 @@
     <string name="app_icon_minimalism_dark">Minimalism Dark</string>
     <string name="app_icon_pixel">Pixel</string>
     <string name="app_icon_close_warning">Changing the app icon will close your app. Open it again from the new icon. Are you sure?</string>
+    <string name="view_listening_analytics">View listening stats and insights</string>
+    <string name="expand_navigation_bar">Expand navigation bar</string>
 </resources>

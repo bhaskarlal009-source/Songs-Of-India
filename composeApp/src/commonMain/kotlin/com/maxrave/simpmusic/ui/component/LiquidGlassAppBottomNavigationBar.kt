@@ -5,13 +5,16 @@ import androidx.compose.runtime.Composable
 import androidx.navigation.NavController
 import com.maxrave.simpmusic.expect.ui.PlatformBackdrop
 import com.maxrave.simpmusic.ui.icon.AutoGraph
+import com.maxrave.simpmusic.ui.icon.Explore
 import com.maxrave.simpmusic.ui.icon.Home
 import com.maxrave.simpmusic.ui.icon.LibraryMusic
+import com.maxrave.simpmusic.ui.icon.Person
 import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.Sensors
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.home.AnalyticsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
+import com.maxrave.simpmusic.ui.navigation.destination.home.SettingsDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.LibraryDestination
 import com.maxrave.simpmusic.ui.navigation.destination.library.MixForYouDestination
 import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
@@ -19,9 +22,11 @@ import com.maxrave.simpmusic.viewModel.SharedViewModel
 import org.jetbrains.compose.resources.StringResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.analytics
+import simpmusic.composeapp.generated.resources.explore
 import simpmusic.composeapp.generated.resources.home
 import simpmusic.composeapp.generated.resources.library
 import simpmusic.composeapp.generated.resources.mix
+import simpmusic.composeapp.generated.resources.profile
 import simpmusic.composeapp.generated.resources.search
 import kotlin.reflect.KClass
 
@@ -105,6 +110,32 @@ sealed class BottomNavScreen(
         icon = {
             Icon(
                 imageVector = SimpIcons.Sensors,
+                contentDescription = null,
+            )
+        },
+    )
+
+    // Songs of India phone capsule tabs; Search/Analytics/MixForYou stay intact above for
+    // tablet rail, desktop sidebar, and direct navigation.
+    data object Explore : BottomNavScreen(
+        ordinal = 5,
+        destination = SearchDestination,
+        title = Res.string.explore,
+        icon = {
+            Icon(
+                imageVector = SimpIcons.Explore,
+                contentDescription = null,
+            )
+        },
+    )
+
+    data object Profile : BottomNavScreen(
+        ordinal = 6,
+        destination = SettingsDestination,
+        title = Res.string.profile,
+        icon = {
+            Icon(
+                imageVector = SimpIcons.Person,
                 contentDescription = null,
             )
         },
