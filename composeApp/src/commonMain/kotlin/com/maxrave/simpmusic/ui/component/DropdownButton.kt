@@ -20,6 +20,8 @@ import androidx.compose.ui.graphics.Color.Companion.Gray
 import androidx.compose.ui.graphics.Color.Companion.Transparent
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.SoiShapes
 import com.maxrave.simpmusic.ui.theme.typo
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -27,6 +29,7 @@ import com.maxrave.simpmusic.ui.theme.typo
 fun DropdownButton(
     defaultSelected: String = "",
     items: List<String>,
+    glassStyle: Boolean = false,
     onItemSelected: (String) -> Unit,
 ) {
     var expanded by rememberSaveable {
@@ -35,6 +38,8 @@ fun DropdownButton(
     var selected by rememberSaveable {
         mutableStateOf(defaultSelected)
     }
+    val isDark = LocalIsDarkTheme.current
+    val glassContainer = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (isDark) 0.72f else 0.86f)
     Box(Modifier.wrapContentWidth(align = Alignment.CenterHorizontally)) {
         ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { new -> expanded = new }) {
             OutlinedTextField(
@@ -48,14 +53,25 @@ fun DropdownButton(
                 onValueChange = {},
                 maxLines = 1,
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
-                shape = RoundedCornerShape(40),
+                shape = if (glassStyle) SoiShapes.full else RoundedCornerShape(40),
                 colors =
-                    ExposedDropdownMenuDefaults.textFieldColors(
-                        focusedIndicatorColor = Gray,
-                        unfocusedIndicatorColor = Gray,
-                        unfocusedContainerColor = Transparent,
-                        focusedContainerColor = Transparent,
-                    ),
+                    if (glassStyle) {
+                        OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.65f),
+                            unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f),
+                            focusedContainerColor = glassContainer,
+                            unfocusedContainerColor = glassContainer,
+                            focusedTrailingIconColor = MaterialTheme.colorScheme.primary,
+                            unfocusedTrailingIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    } else {
+                        ExposedDropdownMenuDefaults.textFieldColors(
+                            focusedIndicatorColor = Gray,
+                            unfocusedIndicatorColor = Gray,
+                            unfocusedContainerColor = Transparent,
+                            focusedContainerColor = Transparent,
+                        )
+                    },
             )
             ExposedDropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
                 items.forEachIndexed { index, s ->

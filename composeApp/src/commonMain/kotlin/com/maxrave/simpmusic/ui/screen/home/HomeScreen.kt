@@ -786,8 +786,18 @@ fun HomeScreen(
                                         topAppBarHeightPx.toDp()
                                     },
                             ),
-                    containerColor = PullToRefreshDefaults.indicatorContainerColor,
-                    color = PullToRefreshDefaults.indicatorColor,
+                    containerColor =
+                        if (isAndroidHome) {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        } else {
+                            PullToRefreshDefaults.indicatorContainerColor
+                        },
+                    color =
+                        if (isAndroidHome) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            PullToRefreshDefaults.indicatorColor
+                        },
                     maxDistance = PullToRefreshDefaults.PositionalThreshold,
                 )
             },
@@ -976,7 +986,7 @@ fun HomeScreen(
                         item {
                             AnimatedVisibility(
                                 homeListState == ListState.PAGINATING,
-                                enter = expandVertically() + expandVertically(),
+                                enter = fadeIn() + expandVertically(),
                                 exit = fadeOut() + shrinkVertically(),
                             ) {
                                 CenterLoadingBox(
@@ -1042,6 +1052,7 @@ fun HomeScreen(
                                                         CHART_SUPPORTED_COUNTRY.items.indexOf(it),
                                                     )
                                                         ?: CHART_SUPPORTED_COUNTRY.itemsData[1],
+                                                glassStyle = isAndroidHome,
                                             ) {
                                                 viewModel.exploreChart(
                                                     CHART_SUPPORTED_COUNTRY.items[
