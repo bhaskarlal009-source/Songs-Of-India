@@ -1182,4 +1182,6 @@
     <string name="app_icon_close_warning">Changing the app icon will close your app. Open it again from the new icon. Are you sure?</string>
     <string name="view_listening_analytics">View listening stats and insights</string>
     <string name="expand_navigation_bar">Expand navigation bar</string>
+    <string name="home_editorial_subtitle">Your music, curated for this moment</string>
+    <string name="home_search_placeholder">Search songs, artists, albums…</string>
 </resources>

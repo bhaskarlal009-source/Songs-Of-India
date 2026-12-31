@@ -122,6 +122,7 @@ import com.maxrave.simpmusic.ui.icon.PlayArrow
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalForceDarkText
+import com.maxrave.simpmusic.ui.theme.displayFontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
@@ -146,6 +147,7 @@ fun HomeItem(
     homeViewModel: HomeViewModel = koinViewModel(),
     navController: NavController,
     data: HomeItem,
+    editorialTypography: Boolean = false,
 ) {
     var bottomSheetShow by remember { mutableStateOf(false) }
 
@@ -163,7 +165,12 @@ fun HomeItem(
     }
 
     Column {
-        HomeSectionHeader(data = data, navController = navController, onPlayAll = { homeViewModel.playAll(data) })
+        HomeSectionHeader(
+            data = data,
+            navController = navController,
+            onPlayAll = { homeViewModel.playAll(data) },
+            editorialTypography = editorialTypography,
+        )
         LazyRow(
             modifier = Modifier.mouseDragScroll(lazyListState, snapperFlingBehavior),
             state = lazyListState,
@@ -206,6 +213,7 @@ fun HomeSectionHeader(
     data: HomeItem,
     navController: NavController,
     onPlayAll: () -> Unit,
+    editorialTypography: Boolean = false,
 ) {
     val channelId = data.channelId
     val moreEndpoint = data.moreEndpoint
@@ -272,19 +280,37 @@ fun HomeSectionHeader(
             }
             Text(
                 text = data.title,
-                style = typo().headlineMedium,
+                style =
+                    if (editorialTypography) {
+                        typo().headlineMedium.copy(
+                            fontFamily = displayFontFamily(),
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 22.sp,
+                            lineHeight = 28.sp,
+                        )
+                    } else {
+                        typo().headlineMedium
+                    },
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        val actionColor =
+            if (editorialTypography) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
         if (moreEndpoint != null) {
             SectionHeaderButton(
                 text = stringResource(Res.string.more),
+                textColor = actionColor,
                 onClick = { navController.navigateToMoreEndpoint(moreEndpoint, data.title) },
             )
         } else if (data.playAllEndpoint != null) {
-            SectionHeaderButton(text = stringResource(Res.string.play_all), onClick = onPlayAll)
+            SectionHeaderButton(
+                text = stringResource(Res.string.play_all),
+                textColor = actionColor,
+                onClick = onPlayAll,
+            )
         }
     }
 }
@@ -299,6 +325,7 @@ fun HomeSectionHeader(
 @Composable
 fun SectionHeaderButton(
     text: String,
+    textColor: Color = MaterialTheme.colorScheme.onSurface,
     onClick: () -> Unit,
 ) {
     CompositionLocalProvider(LocalMinimumInteractiveComponentSize provides Dp.Unspecified) {
@@ -310,7 +337,7 @@ fun SectionHeaderButton(
             colors =
                 ButtonDefaults
                     .textButtonColors()
-                    .copy(contentColor = MaterialTheme.colorScheme.onSurface),
+                    .copy(contentColor = textColor),
         ) {
             Text(text, style = typo().bodySmall)
         }

@@ -86,7 +86,12 @@ fun HomeDiscoverSection(
     val flingBehavior = CarouselDefaults.singleAdvanceFlingBehavior(state = state)
     val scope = rememberCoroutineScope()
     Column {
-        HomeSectionHeader(data = data, navController = navController, onPlayAll = { homeViewModel.playAll(data) })
+        HomeSectionHeader(
+            data = data,
+            navController = navController,
+            onPlayAll = { homeViewModel.playAll(data) },
+            editorialTypography = getPlatform() == Platform.Android,
+        )
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // A phone narrower than two targets still gets one large card with neighbours beside it.
             val heroWidth = (maxWidth * 0.74f).coerceAtMost(HERO_TARGET_WIDTH)

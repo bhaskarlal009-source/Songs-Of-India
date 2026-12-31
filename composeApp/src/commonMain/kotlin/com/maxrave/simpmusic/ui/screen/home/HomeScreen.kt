@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -56,6 +58,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -88,9 +91,12 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.intl.Locale
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -149,6 +155,7 @@ import com.maxrave.simpmusic.ui.component.ItemArtistChart
 import com.maxrave.simpmusic.ui.component.LocalAppDialogOpen
 import com.maxrave.simpmusic.ui.component.LocalNowPlayingOpen
 import com.maxrave.simpmusic.ui.component.LocalUserStarted
+import com.maxrave.simpmusic.ui.component.MithilaBackdrop
 import com.maxrave.simpmusic.ui.component.MoodMomentAndGenreHomeItem
 import com.maxrave.simpmusic.ui.component.NowPlayingBottomSheet
 import com.maxrave.simpmusic.ui.component.OfflineErrorState
@@ -162,6 +169,7 @@ import com.maxrave.simpmusic.ui.component.homeCardAspectRatio
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Notifications
 import com.maxrave.simpmusic.ui.icon.Person
+import com.maxrave.simpmusic.ui.icon.Search
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.navigation.destination.home.HomeDestination
 import com.maxrave.simpmusic.ui.navigation.destination.home.MoodDestination
@@ -172,10 +180,15 @@ import com.maxrave.simpmusic.ui.navigation.destination.list.ArtistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PodcastDestination
 import com.maxrave.simpmusic.ui.navigation.destination.list.PlaylistDestination
 import com.maxrave.simpmusic.ui.navigation.destination.login.LoginDestination
+import com.maxrave.simpmusic.ui.navigation.destination.search.SearchDestination
 import com.maxrave.simpmusic.ui.screen.library.LibraryDynamicPlaylistType
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
+import com.maxrave.simpmusic.ui.theme.LocalIsAmoled
+import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.LocalLiquidGlassEnabled
+import com.maxrave.simpmusic.ui.theme.SoiShapes
 import com.maxrave.simpmusic.ui.theme.desktopPanelDark
+import com.maxrave.simpmusic.ui.theme.displayFontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.utils.VersionManager
 import com.maxrave.simpmusic.utils.eligiblePromos
@@ -223,6 +236,8 @@ import simpmusic.composeapp.generated.resources.good_evening
 import simpmusic.composeapp.generated.resources.good_morning
 import simpmusic.composeapp.generated.resources.good_night
 import simpmusic.composeapp.generated.resources.guest
+import simpmusic.composeapp.generated.resources.home_editorial_subtitle
+import simpmusic.composeapp.generated.resources.home_search_placeholder
 import simpmusic.composeapp.generated.resources.let_s_pick_a_playlist_for_you
 import simpmusic.composeapp.generated.resources.let_s_start_with_a_radio
 import simpmusic.composeapp.generated.resources.log_in_to_YouTube
@@ -738,6 +753,16 @@ fun HomeScreen(
         )
     }
 
+    val isAndroidHome = getPlatform() == Platform.Android
+    val isDarkTheme = LocalIsDarkTheme.current
+    val isAmoledTheme = LocalIsAmoled.current
+    val homeBackdropAlpha =
+        when {
+            isAmoledTheme -> 0.11f
+            isDarkTheme -> 0.16f
+            else -> 0.07f
+        }
+    val homeRootContent: @Composable () -> Unit = {
     Box {
         PullToRefreshBox(
             modifier =
@@ -790,6 +815,8 @@ fun HomeScreen(
                         }) { index, item ->
                             Box {
                                 if (index == 0) {
+                                    val glowLead = if (isAndroidHome) animatedColor.copy(alpha = 0.65f) else animatedColor
+                                    val glowTail = if (isAndroidHome) animatedColor.copy(alpha = 0f) else pageBackground
                                     Box(
                                         modifier =
                                             Modifier
@@ -811,7 +838,7 @@ fun HomeScreen(
                                                     val placeable =
                                                         measurable.measure(constraints.copy(minHeight = height, maxHeight = height))
                                                     layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, 0) }
-                                                }.angledGradientBackground(listOf(animatedColor, pageBackground), 25f),
+                                                }.angledGradientBackground(listOf(glowLead, glowTail), 25f),
                                     ) {
                                         if (headerImage != null && !headerImageFailed) {
                                             AsyncImage(
@@ -833,20 +860,25 @@ fun HomeScreen(
                                             Box(
                                                 Modifier
                                                     .fillMaxSize()
-                                                    .angledGradientBackground(listOf(pageBackground.copy(alpha = 0.6f), pageBackground), 25f),
+                                                    .angledGradientBackground(
+                                                        listOf(pageBackground.copy(alpha = 0.6f), pageBackground),
+                                                        25f,
+                                                    ),
                                             )
                                         }
-                                        Box(
-                                            modifier =
-                                                Modifier
-                                                    .fillMaxWidth()
-                                                    // A share of the glow, not a fixed 180dp: on a glow
-                                                    // ~560dp tall, 180dp made a long flat field that
-                                                    // dropped off in one short step.
-                                                    .fillMaxHeight(0.6f)
-                                                    .align(Alignment.BottomCenter)
-                                                    .background(artworkScrimBrush(pageBackground)),
-                                        )
+                                        if (!isAndroidHome || (headerImage != null && !headerImageFailed)) {
+                                            Box(
+                                                modifier =
+                                                    Modifier
+                                                        .fillMaxWidth()
+                                                        // A share of the glow, not a fixed 180dp: on a glow
+                                                        // ~560dp tall, 180dp made a long flat field that
+                                                        // dropped off in one short step.
+                                                        .fillMaxHeight(0.6f)
+                                                        .align(Alignment.BottomCenter)
+                                                        .background(artworkScrimBrush(pageBackground)),
+                                            )
+                                        }
                                     }
                                 }
                                 Column(
@@ -855,13 +887,30 @@ fun HomeScreen(
                                             .padding(horizontal = 15.dp),
                                 ) {
                                     if (index == 0) {
-                                        // The header's own height plus 8dp, so the first section does not
-                                        // sit right under the chips.
-                                        Spacer(
-                                            Modifier.height(
-                                                with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
-                                            ),
-                                        )
+                                        if (isAndroidHome) {
+                                            HomeEditorialHeader(
+                                                accountName = accountInfo?.first,
+                                                topPadding = with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
+                                                onSearchClick = {
+                                                    navController.navigate(SearchDestination) {
+                                                        popUpTo(navController.graph.startDestinationId) {
+                                                            saveState = true
+                                                        }
+                                                        launchSingleTop = true
+                                                        restoreState = true
+                                                    }
+                                                },
+                                            )
+                                            Spacer(Modifier.height(4.dp))
+                                        } else {
+                                            // The header's own height plus 8dp, so the first section does not
+                                            // sit right under the chips.
+                                            Spacer(
+                                                Modifier.height(
+                                                    with(LocalDensity.current) { topAppBarHeightPx.toDp() } + 8.dp,
+                                                ),
+                                            )
+                                        }
                                     }
                                     // Android drops the 8dp over each section's title: the list's own 8dp
                                     // spacing already separates it from the shelf above.
@@ -916,6 +965,7 @@ fun HomeScreen(
                                         HomeItem(
                                             navController = navController,
                                             data = item,
+                                            editorialTypography = isAndroidHome,
                                         )
                                     }
                                 }
@@ -948,6 +998,7 @@ fun HomeScreen(
                                         HomeItem(
                                             navController = navController,
                                             data = it,
+                                            editorialTypography = isAndroidHome,
                                         )
                                     }
                                 }
@@ -1168,7 +1219,113 @@ fun HomeScreen(
             }
         }
     }
+    }
+    if (isAndroidHome) {
+        MithilaBackdrop(artworkAlpha = homeBackdropAlpha) {
+            homeRootContent()
+        }
+    } else {
+        homeRootContent()
+    }
 }
+
+@Composable
+private fun HomeEditorialHeader(
+    accountName: String?,
+    topPadding: Dp,
+    onSearchClick: () -> Unit,
+) {
+    val isDark = LocalIsDarkTheme.current
+    val hour = remember { now().time.hour }
+    val baseGreeting =
+        stringResource(
+            when (hour) {
+                in 6..12 -> Res.string.good_morning
+                in 13..17 -> Res.string.good_afternoon
+                in 18..23 -> Res.string.good_evening
+                else -> Res.string.good_night
+            },
+        )
+    val firstName = accountName?.trim()?.substringBefore(' ')?.takeIf { it.isNotBlank() }
+    val greeting = if (firstName != null) "$baseGreeting, $firstName" else baseGreeting
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(top = topPadding, bottom = 4.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(
+                text = greeting,
+                fontFamily = displayFontFamily(),
+                fontWeight = FontWeight.SemiBold,
+                fontSize = 26.sp,
+                lineHeight = 32.sp,
+                color = MaterialTheme.colorScheme.onBackground,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = stringResource(Res.string.home_editorial_subtitle),
+                style = typo().bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Surface(
+            onClick = onSearchClick,
+            shape = SoiShapes.full,
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = if (isDark) 0.68f else 0.85f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp),
+        ) {
+            Row(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = SimpIcons.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp),
+                )
+                Text(
+                    text = stringResource(Res.string.home_search_placeholder),
+                    style = typo().bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+    }
+}
+
+private fun editorialSectionTitleStyle(
+    base: androidx.compose.ui.text.TextStyle,
+    editorial: Boolean,
+): androidx.compose.ui.text.TextStyle =
+    if (editorial) {
+        base.copy(
+            fontFamily = displayFontFamily(),
+            fontWeight = FontWeight.SemiBold,
+            fontSize = 22.sp,
+            lineHeight = 28.sp,
+        )
+    } else {
+        base
+    }
 
 /**
  * Fades each end of the chip strip out (a DstIn mask) while chips wait past that edge, so the row
@@ -1409,9 +1566,10 @@ fun QuickPicks(
                 )
                 Text(
                     text = stringResource(Res.string.quick_picks),
-                    style = typo().headlineMedium,
+                    style = editorialSectionTitleStyle(typo().headlineMedium, compact),
                     color = MaterialTheme.colorScheme.onBackground,
                     maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier =
                         Modifier
                             .fillMaxWidth()
@@ -1421,6 +1579,7 @@ fun QuickPicks(
             if (homeItem.playAllEndpoint != null) {
                 SectionHeaderButton(
                     text = stringResource(Res.string.play_all),
+                    textColor = if (compact) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                     onClick = { viewModel.playAll(homeItem) },
                 )
             }
@@ -1490,14 +1649,16 @@ fun MoodMomentAndGenre(
         // "Moods & moment" / "Genre" here (and reading mood.moodsMoments / mood.genres by
         // index) mislabelled every row as soon as a signed-in account got an extra
         // "For you" section, and hid the real Genres section altogether.
+        val isEditorial = getPlatform() == Platform.Android
         mood.sections.forEach { section ->
             val gridState = rememberLazyGridState()
             val flingBehavior = rememberSnapFlingBehavior(SnapLayoutInfoProvider(lazyGridState = gridState))
             Text(
                 text = section.title,
-                style = typo().headlineMedium,
+                style = editorialSectionTitleStyle(typo().headlineMedium, isEditorial),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -1533,6 +1694,7 @@ fun MoodMomentAndGenre(
 
 @Composable
 fun ChartTitle() {
+    val isEditorial = getPlatform() == Platform.Android
     Column {
         Text(
             text = stringResource(Res.string.what_is_best_choice_today),
@@ -1540,9 +1702,10 @@ fun ChartTitle() {
         )
         Text(
             text = stringResource(Res.string.chart),
-            style = typo().headlineMedium,
+            style = editorialSectionTitleStyle(typo().headlineMedium, isEditorial),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -1556,6 +1719,7 @@ fun ChartData(
     chart: Chart,
     navController: NavController,
 ) {
+    val isEditorial = getPlatform() == Platform.Android
     var gridWidthDp by remember {
         mutableStateOf(0.dp)
     }
@@ -1577,9 +1741,10 @@ fun ChartData(
         chart.listChartItem.forEach { item ->
             Text(
                 text = item.title,
-                style = typo().headlineMedium,
+                style = editorialSectionTitleStyle(typo().headlineMedium, isEditorial),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
                         .fillMaxWidth()
@@ -1612,9 +1777,10 @@ fun ChartData(
         }
         Text(
             text = stringResource(Res.string.top_artists),
-            style = typo().headlineMedium,
+            style = editorialSectionTitleStyle(typo().headlineMedium, isEditorial),
             color = MaterialTheme.colorScheme.onBackground,
             maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
             modifier =
                 Modifier
                     .fillMaxWidth()
@@ -1653,9 +1819,10 @@ fun ChartData(
         chart.podcasts?.let { podcasts ->
             Text(
                 text = podcasts.title,
-                style = typo().headlineMedium,
+                style = editorialSectionTitleStyle(typo().headlineMedium, isEditorial),
                 color = MaterialTheme.colorScheme.onBackground,
                 maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier =
                     Modifier
                         .fillMaxWidth()
