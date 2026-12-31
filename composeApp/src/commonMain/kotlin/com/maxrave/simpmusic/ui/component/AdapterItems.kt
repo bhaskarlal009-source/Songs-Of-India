@@ -154,6 +154,7 @@ fun HomeItem(
     navController: NavController,
     data: HomeItem,
     editorialTypography: Boolean = false,
+    editorialCard: Boolean = false,
 ) {
     var bottomSheetShow by remember { mutableStateOf(false) }
 
@@ -192,6 +193,7 @@ fun HomeItem(
                             track = it.toTrack()
                             bottomSheetShow = true
                         },
+                        editorialCard = editorialCard,
                     )
                 }
             }
@@ -364,6 +366,7 @@ fun HomeContentCard(
     onLongClick: (Content) -> Unit,
     // Every card fills its grid cell, as on the "More" page; Home's rows keep the fixed sizes.
     fillMaxWidth: Boolean = false,
+    editorialCard: Boolean = false,
 ) {
     val browseId = temp.browseId
     val playlistId = temp.playlistId
@@ -375,7 +378,7 @@ fun HomeContentCard(
                         channelId = playlistId,
                     ),
                 )
-            }, data = temp, fillMaxWidth = fillMaxWidth)
+            }, data = temp, fillMaxWidth = fillMaxWidth, editorialCard = editorialCard)
         } else {
             // A long press offers Like and Share for the playlist or radio without opening it.
             var showMenu by remember { mutableStateOf(false) }
@@ -391,6 +394,7 @@ fun HomeContentCard(
                 data = temp,
                 fillMaxWidth = fillMaxWidth,
                 onPlay = temp.hoverPlay(viewModel),
+                editorialCard = editorialCard,
             )
             if (showMenu) {
                 PlaylistBottomSheet(
@@ -419,7 +423,7 @@ fun HomeContentCard(
                         channelId = browseId,
                     ),
                 )
-            }, data = temp, fillMaxWidth = fillMaxWidth)
+            }, data = temp, fillMaxWidth = fillMaxWidth, editorialCard = editorialCard)
         } else if (browseId.startsWith("MPSP")) {
             HomeItemContentPlaylist(onClick = {
                 navController.navigate(
@@ -427,7 +431,7 @@ fun HomeContentCard(
                         podcastId = browseId,
                     ),
                 )
-            }, data = temp, fillMaxWidth = fillMaxWidth, onPlay = temp.hoverPlay(viewModel))
+            }, data = temp, fillMaxWidth = fillMaxWidth, onPlay = temp.hoverPlay(viewModel), editorialCard = editorialCard)
         } else {
             HomeItemContentPlaylist(onClick = {
                 navController.navigate(
@@ -435,7 +439,7 @@ fun HomeContentCard(
                         browseId = browseId,
                     ),
                 )
-            }, data = temp, fillMaxWidth = fillMaxWidth, onPlay = temp.hoverPlay(viewModel))
+            }, data = temp, fillMaxWidth = fillMaxWidth, onPlay = temp.hoverPlay(viewModel), editorialCard = editorialCard)
         }
     } else if (temp.thumbnails.firstOrNull()?.width != temp.thumbnails.firstOrNull()?.height) {
         HomeItemVideo(
@@ -444,6 +448,7 @@ fun HomeContentCard(
             data = temp,
             fillMaxWidth = fillMaxWidth,
             onPlay = temp.hoverPlay(viewModel),
+            editorialCard = editorialCard,
         )
     } else {
         HomeItemSong(
@@ -452,6 +457,7 @@ fun HomeContentCard(
             data = temp,
             fillMaxWidth = fillMaxWidth,
             onPlay = temp.hoverPlay(viewModel),
+            editorialCard = editorialCard,
         )
     }
 }
@@ -643,6 +649,7 @@ fun HomeItemContentPlaylist(
     // Home's hover play button; null leaves the card exactly as it was.
     onPlay: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
+    editorialCard: Boolean = false,
 ) {
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(thumbSize)
@@ -774,7 +781,7 @@ fun HomeItemContentPlaylist(
                         (if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.size(thumbSize))
                             .aspectRatio(1f)
                             .clip(
-                                ArtworkShape,
+                                if (editorialCard) SoiShapes.default else ArtworkShape,
                             ).hoverZoom(hovered),
                 )
                 if (onPlay != null) HoverPlayButton(visible = hovered, onClick = onPlay)
@@ -1062,6 +1069,7 @@ fun HomeItemSong(
     fillMaxWidth: Boolean = false,
     // Home's hover play button; null leaves the card exactly as it was.
     onPlay: (() -> Unit)? = null,
+    editorialCard: Boolean = false,
 ) {
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
@@ -1109,7 +1117,7 @@ fun HomeItemSong(
                         Modifier
                             .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(160.dp))
                             .clip(
-                                ArtworkShape,
+                                if (editorialCard) SoiShapes.default else ArtworkShape,
                             ).hoverZoom(hovered),
                 )
                 if (onPlay != null) HoverPlayButton(visible = hovered, onClick = onPlay)
@@ -1173,6 +1181,7 @@ fun HomeItemVideo(
     fillMaxWidth: Boolean = false,
     // Home's hover play button; null leaves the card exactly as it was.
     onPlay: (() -> Unit)? = null,
+    editorialCard: Boolean = false,
 ) {
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(284.5.dp)
@@ -1214,7 +1223,7 @@ fun HomeItemVideo(
                             .then(if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.height(160.dp))
                             .aspectRatio(16f / 9f)
                             .clip(
-                                ArtworkShape,
+                                if (editorialCard) SoiShapes.default else ArtworkShape,
                             ).hoverZoom(hovered),
                 )
                 if (onPlay != null) HoverPlayButton(visible = hovered, onClick = onPlay)
@@ -1294,7 +1303,9 @@ fun HomeItemArtist(
     forceDark: Boolean = LocalForceDarkText.current,
     // Fill a grid cell instead of the fixed 160dp, as Metrolist's browse grid does.
     fillMaxWidth: Boolean = false,
+    editorialCard: Boolean = false,
 ) {
+    val isDark = LocalIsDarkTheme.current
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp)
     Box(
@@ -1313,6 +1324,21 @@ fun HomeItemArtist(
                     .heightIn(min = if (compactCards) 160.dp + cardTextBlockFloor() else 230.dp),
         ) {
             val thumb = data.thumbnails.lastOrNull()?.url
+            val ringBorder =
+                if (editorialCard) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color =
+                            if (isDark) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            },
+                        shape = CircleShape,
+                    )
+                } else {
+                    Modifier
+                }
             AsyncImage(
                 model =
                     ImageRequest
@@ -1332,7 +1358,7 @@ fun HomeItemArtist(
                         .then(if (fillMaxWidth) Modifier.fillMaxWidth().aspectRatio(1f) else Modifier.size(160.dp))
                         .clip(
                             CircleShape,
-                        ),
+                        ).then(ringBorder),
             )
             Text(
                 text = data.title,

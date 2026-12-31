@@ -967,6 +967,7 @@ fun HomeScreen(
                                             navController = navController,
                                             data = item,
                                             editorialTypography = isAndroidHome,
+                                            editorialCard = isAndroidHome,
                                         )
                                     }
                                 }
@@ -1000,6 +1001,7 @@ fun HomeScreen(
                                             navController = navController,
                                             data = it,
                                             editorialTypography = isAndroidHome,
+                                            editorialCard = isAndroidHome,
                                         )
                                     }
                                 }
@@ -1774,6 +1776,7 @@ fun ChartData(
                             )
                         },
                         data = item.playlists[it],
+                        editorialCard = isEditorial,
                     )
                 }
             }
