@@ -7,6 +7,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.focusable
@@ -122,6 +123,8 @@ import com.maxrave.simpmusic.ui.icon.PlayArrow
 import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.ArtworkShape
 import com.maxrave.simpmusic.ui.theme.LocalForceDarkText
+import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
+import com.maxrave.simpmusic.ui.theme.SoiShapes
 import com.maxrave.simpmusic.ui.theme.displayFontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.HomeViewModel
@@ -133,7 +136,6 @@ import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.album
 import simpmusic.composeapp.generated.resources.app_name
 import simpmusic.composeapp.generated.resources.live_badge
-import simpmusic.composeapp.generated.resources.description
 import simpmusic.composeapp.generated.resources.more
 import simpmusic.composeapp.generated.resources.play_all
 import simpmusic.composeapp.generated.resources.playlist
@@ -903,111 +905,142 @@ fun QuickPicksItem(
     data: Content,
 ) {
     val tag = "QuickPicksItem"
-    Box(
-        modifier =
+    val isDark = LocalIsDarkTheme.current
+    val outerModifier =
+        if (compactCards) {
+            // Exact 56dp Android cell: 2dp top/bottom outer gap + 52dp glass tile (44dp art inside 2dp pad).
+            Modifier
+                .height(56.dp)
+                .width(widthDp - 30.dp)
+                .padding(horizontal = 2.dp, vertical = 2.dp)
+        } else {
             Modifier
                 .wrapContentHeight()
                 .width(widthDp - 30.dp)
+        }
+    val tileShape = if (compactCards) SoiShapes.default else RoundedCornerShape(8.dp)
+    val tileModifier =
+        if (compactCards) {
+            Modifier
+                .fillMaxSize()
                 .focusable(true)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(tileShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (isDark) 0.72f else 0.86f))
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.30f), tileShape)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
-                ),
-    ) {
-        Row(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    // 44dp artwork plus this padding is the grid's cell: 64dp, or 56dp on Android.
-                    .padding(horizontal = 10.dp, vertical = if (compactCards) 6.dp else 10.dp),
-        ) {
-            AsyncImage(
-                model =
-                    ImageRequest
-                        .Builder(LocalPlatformContext.current)
-                        .data(data.thumbnails.lastOrNull()?.url)
-                        .crossfade(550)
-                        .diskCacheKey(data.thumbnails.lastOrNull()?.url)
-                        .diskCachePolicy(CachePolicy.ENABLED)
-                        .build(),
-                placeholder = rememberHolderPainter(),
-                contentDescription = stringResource(Res.string.description),
-                contentScale = ContentScale.Crop,
+                )
+        } else {
+            Modifier
+                .fillMaxWidth()
+                .focusable(true)
+                .clip(tileShape)
+                .combinedClickable(
+                    onClick = onClick,
+                    onLongClick = onLongClick,
+                )
+        }
+    Box(modifier = outerModifier) {
+        Box(modifier = tileModifier) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
                 modifier =
                     Modifier
-                        .align(Alignment.CenterVertically)
-                        .size(44.dp)
-                        .clip(
-                            ArtworkShape,
+                        .fillMaxWidth()
+                        .then(if (compactCards) Modifier.fillMaxSize() else Modifier)
+                        // Android: 44dp artwork + 2dp vertical padding inside 52dp tile (48dp text room, 56dp total cell).
+                        // Desktop: 44dp artwork + 10dp vertical padding = 64dp cell.
+                        .padding(
+                            horizontal = if (compactCards) 8.dp else 10.dp,
+                            vertical = if (compactCards) 2.dp else 10.dp,
                         ),
-            )
-            Column(
-                Modifier
-                    .padding(
-                        start = 16.dp,
-                    ).align(Alignment.CenterVertically),
-                verticalArrangement = Arrangement.SpaceEvenly,
             ) {
-                // One line + marquee, NOT maxLines = 2: the parent LazyHorizontalGrid uses
-                // GridCells.Fixed(4) over a fixed 256.dp (224.dp on Android), so every cell is exactly 64.dp (56.dp) and a
-                // second title line pushes the artist row out of the cell, where the grid clips it.
-                Text(
-                    text = data.title,
-                    style = typo().titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    color = MaterialTheme.colorScheme.onSurface,
+                AsyncImage(
+                    model =
+                        ImageRequest
+                            .Builder(LocalPlatformContext.current)
+                            .data(data.thumbnails.lastOrNull()?.url)
+                            .crossfade(550)
+                            .diskCacheKey(data.thumbnails.lastOrNull()?.url)
+                            .diskCachePolicy(CachePolicy.ENABLED)
+                            .build(),
+                    placeholder = rememberHolderPainter(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
                     modifier =
                         Modifier
-                            .fillMaxWidth()
-                            .wrapContentHeight(align = Alignment.CenterVertically)
-                            .padding(
-                                bottom = 3.dp,
-                            ).titleMarquee(
-                                iterations = Int.MAX_VALUE,
-                                initialDelayMillis = 2000,
-                                repeatDelayMillis = 2000,
-                                velocity = 25.dp,
-                            ),
+                            .align(Alignment.CenterVertically)
+                            .size(44.dp)
+                            .clip(if (compactCards) SoiShapes.small else ArtworkShape),
                 )
-                val subtitleRowState = rememberLazyListState()
-                LazyRow(
-                    modifier = Modifier.mouseDragScroll(subtitleRowState),
-                    state = subtitleRowState,
-                    verticalAlignment = Alignment.CenterVertically,
+                Column(
+                    Modifier
+                        .padding(
+                            start = if (compactCards) 12.dp else 16.dp,
+                        ).align(Alignment.CenterVertically),
+                    verticalArrangement = Arrangement.SpaceEvenly,
                 ) {
-                    item {
-                        androidx.compose.animation.AnimatedVisibility(visible = data.isExplicit == true) {
-                            ExplicitBadge(
+                    // One line + marquee, NOT maxLines = 2: the parent LazyHorizontalGrid uses
+                    // GridCells.Fixed(4) over a fixed 256.dp (224.dp on Android), so every cell is exactly 64.dp (56.dp) and a
+                    // second title line pushes the artist row out of the cell, where the grid clips it.
+                    Text(
+                        text = data.title,
+                        style = typo().titleSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier =
+                            Modifier
+                                .fillMaxWidth()
+                                .wrapContentHeight(align = Alignment.CenterVertically)
+                                .padding(
+                                    bottom = 3.dp,
+                                ).titleMarquee(
+                                    iterations = Int.MAX_VALUE,
+                                    initialDelayMillis = 2000,
+                                    repeatDelayMillis = 2000,
+                                    velocity = 25.dp,
+                                ),
+                    )
+                    val subtitleRowState = rememberLazyListState()
+                    LazyRow(
+                        modifier = Modifier.mouseDragScroll(subtitleRowState),
+                        state = subtitleRowState,
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        item {
+                            androidx.compose.animation.AnimatedVisibility(visible = data.isExplicit == true) {
+                                ExplicitBadge(
+                                    modifier =
+                                        Modifier
+                                            .size(20.dp)
+                                            .padding(end = 4.dp)
+                                            .weight(1f),
+                                )
+                            }
+                        }
+                        if (data.isLive) {
+                            item { LiveBadge(modifier = Modifier.padding(end = 6.dp)) }
+                        }
+                        item {
+                            Text(
+                                text = data.artists.toListName().connectArtists(),
+                                style = typo().bodySmall,
+                                minLines = 1,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier =
                                     Modifier
-                                        .size(20.dp)
-                                        .padding(end = 4.dp)
-                                        .weight(1f),
+                                        .fillMaxWidth()
+                                        .wrapContentHeight(align = Alignment.CenterVertically)
+                                        .titleMarquee(
+                                            initialDelayMillis = 2000,
+                                            repeatDelayMillis = 2000,
+                                            velocity = 25.dp,
+                                        ),
                             )
                         }
-                    }
-                    if (data.isLive) {
-                        item { LiveBadge(modifier = Modifier.padding(end = 6.dp)) }
-                    }
-                    item {
-                        Text(
-                            text = data.artists.toListName().connectArtists(),
-                            style = typo().bodySmall,
-                            minLines = 1,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier =
-                                Modifier
-                                    .fillMaxWidth()
-                                    .wrapContentHeight(align = Alignment.CenterVertically)
-                                    .titleMarquee(
-                                        initialDelayMillis = 2000,
-                                        repeatDelayMillis = 2000,
-                                        velocity = 25.dp,
-                                    ),
-                        )
                     }
                 }
             }

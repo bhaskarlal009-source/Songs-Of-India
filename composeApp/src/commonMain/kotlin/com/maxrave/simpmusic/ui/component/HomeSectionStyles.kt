@@ -1,5 +1,6 @@
 package com.maxrave.simpmusic.ui.component
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -11,8 +12,10 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.carousel.CarouselDefaults
@@ -27,9 +30,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.navigation.NavController
 import coil3.compose.AsyncImage
 import coil3.compose.LocalPlatformContext
@@ -47,7 +53,11 @@ import com.maxrave.simpmusic.expect.ui.HorizontalScrollBar
 import com.maxrave.simpmusic.extension.mouseDragScroll
 import com.maxrave.simpmusic.extension.smoothScrimBrush
 import com.maxrave.simpmusic.getPlatform
+import com.maxrave.simpmusic.ui.icon.PlayArrow
+import com.maxrave.simpmusic.ui.icon.SimpIcons
 import com.maxrave.simpmusic.ui.theme.ForceDarkContent
+import com.maxrave.simpmusic.ui.theme.SoiShapes
+import com.maxrave.simpmusic.ui.theme.displayFontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import kotlinx.coroutines.launch
@@ -81,6 +91,8 @@ fun HomeDiscoverSection(
             navController = navController,
         )
     }
+    val isAndroid = getPlatform() == Platform.Android
+    val heroShape = SoiShapes.extraLarge
     val state = rememberCarouselState { songs.size }
     // The carousel's own default, named so a mouse drag released on Desktop advances the same one card.
     val flingBehavior = CarouselDefaults.singleAdvanceFlingBehavior(state = state)
@@ -90,7 +102,7 @@ fun HomeDiscoverSection(
             data = data,
             navController = navController,
             onPlayAll = { homeViewModel.playAll(data) },
-            editorialTypography = getPlatform() == Platform.Android,
+            editorialTypography = isAndroid,
         )
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             // A phone narrower than two targets still gets one large card with neighbours beside it.
@@ -117,12 +129,24 @@ fun HomeDiscoverSection(
                     if (info.isHero()) song.playRadio(homeViewModel) else scope.launch { state.animateScrollToItem(index) }
                 }
                 val (hoverModifier, hovered) = rememberCardHover(enabled = true)
+                val borderStroke =
+                    if (isAndroid) {
+                        BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f))
+                    } else {
+                        null
+                    }
                 Box(
                     Modifier
                         .fillMaxSize()
                         .then(hoverModifier)
-                        .maskClip(RoundedCornerShape(28.dp))
-                        .combinedClickable(
+                        .maskClip(heroShape)
+                        .then(
+                            if (borderStroke != null) {
+                                Modifier.maskBorder(borderStroke, heroShape)
+                            } else {
+                                Modifier
+                            },
+                        ).combinedClickable(
                             onClick = play,
                             onLongClick = { sheetTrack = song.toTrack() },
                         ),
@@ -164,8 +188,17 @@ fun HomeDiscoverSection(
                         ) {
                             Text(
                                 text = song.title,
-                                // The size of Home's section titles (HomeSectionHeader).
-                                style = typo().headlineMedium,
+                                style =
+                                    if (isAndroid) {
+                                        typo().headlineMedium.copy(
+                                            fontFamily = displayFontFamily(),
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 22.sp,
+                                            lineHeight = 28.sp,
+                                        )
+                                    } else {
+                                        typo().headlineMedium
+                                    },
                                 color = MaterialTheme.colorScheme.onSurface,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -184,6 +217,26 @@ fun HomeDiscoverSection(
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                        }
+                        if (isAndroid && info.isHero()) {
+                            // Purely visual play cue; gestures remain handled by the card itself.
+                            Box(
+                                modifier =
+                                    Modifier
+                                        .align(Alignment.BottomEnd)
+                                        .padding(end = 16.dp, bottom = 20.dp)
+                                        .size(36.dp)
+                                        .clip(CircleShape)
+                                        .background(MaterialTheme.colorScheme.primary),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    imageVector = SimpIcons.PlayArrow,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.size(20.dp),
+                                )
+                            }
                         }
                     }
                     HoverPlayButton(visible = hovered && info.isHero(), onClick = play)
