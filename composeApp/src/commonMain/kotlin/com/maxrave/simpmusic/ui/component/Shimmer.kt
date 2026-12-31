@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,20 +20,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
+import com.maxrave.simpmusic.Platform
 import com.maxrave.simpmusic.extension.shimmer
+import com.maxrave.simpmusic.getPlatform
 import com.maxrave.simpmusic.ui.theme.LocalAppColors
+import com.maxrave.simpmusic.ui.theme.SoiShapes
 
 @Composable
 fun HomeItemShimmer() {
+    val isAndroid = getPlatform() == Platform.Android
+    val headerShape = if (isAndroid) SoiShapes.small else RoundedCornerShape(10)
     Column {
         Box(
             Modifier
-                .width(150.dp)
-                .height(36.dp)
                 .padding(vertical = 8.dp)
-                .background(
-                    color = LocalAppColors.current.shimmerBackground,
-                ).clip(RoundedCornerShape(10))
+                .width(150.dp)
+                .height(20.dp)
+                .clip(headerShape)
+                .background(color = LocalAppColors.current.shimmerBackground)
                 .shimmer(),
         )
         LazyRow(userScrollEnabled = false) {
@@ -45,6 +50,8 @@ fun HomeItemShimmer() {
 
 @Composable
 fun PlaylistShimmer() {
+    val sleeveShape = if (getPlatform() == Platform.Android) SoiShapes.default else RoundedCornerShape(10)
+    val lineShape = if (getPlatform() == Platform.Android) SoiShapes.small else RoundedCornerShape(10)
     Column(
         Modifier
             .height(270.dp)
@@ -53,9 +60,8 @@ fun PlaylistShimmer() {
         Box(
             Modifier
                 .size(160.dp)
-                .clip(
-                    RoundedCornerShape(10),
-                ).background(
+                .clip(sleeveShape)
+                .background(
                     color = LocalAppColors.current.shimmerBackground,
                 ).shimmer(),
         )
@@ -64,9 +70,8 @@ fun PlaylistShimmer() {
             Modifier
                 .width(130.dp)
                 .height(18.dp)
-                .clip(
-                    RoundedCornerShape(10),
-                ).background(
+                .clip(lineShape)
+                .background(
                     color = LocalAppColors.current.shimmerBackground,
                 ).shimmer(),
         )
@@ -75,9 +80,8 @@ fun PlaylistShimmer() {
             Modifier
                 .width(130.dp)
                 .height(18.dp)
-                .clip(
-                    RoundedCornerShape(10),
-                ).background(
+                .clip(lineShape)
+                .background(
                     color = LocalAppColors.current.shimmerBackground,
                 ).shimmer(),
         )
@@ -86,38 +90,48 @@ fun PlaylistShimmer() {
 
 @Composable
 fun QuickPicksShimmerItem() {
+    val isAndroid = getPlatform() == Platform.Android
+    val thumbShape = if (isAndroid) SoiShapes.small else RoundedCornerShape(10)
+    val lineShape = if (isAndroid) SoiShapes.small else RoundedCornerShape(10)
     Row(
-        Modifier
-            .height(70.dp)
-            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .height(if (isAndroid) 56.dp else 70.dp)
+                .padding(
+                    horizontal = if (isAndroid) 8.dp else 10.dp,
+                    vertical = if (isAndroid) 6.dp else 10.dp,
+                ),
     ) {
         Box(
             Modifier
-                .size(50.dp)
-                .clip(RoundedCornerShape(10))
+                .size(if (isAndroid) 44.dp else 50.dp)
+                .clip(thumbShape)
                 .background(LocalAppColors.current.shimmerBackground)
                 .shimmer(),
         )
         Column(
             Modifier
-                .padding(start = 10.dp)
+                .weight(1f)
+                .padding(start = if (isAndroid) 12.dp else 10.dp)
                 .wrapContentHeight(align = Alignment.CenterVertically)
                 .align(Alignment.CenterVertically),
         ) {
             Box(
                 Modifier
-                    .width(300.dp)
-                    .height(21.dp)
-                    .clip(RoundedCornerShape(10))
+                    .then(if (isAndroid) Modifier.fillMaxWidth(0.72f) else Modifier.width(300.dp))
+                    .height(if (isAndroid) 16.dp else 21.dp)
+                    .clip(lineShape)
                     .background(LocalAppColors.current.shimmerBackground)
                     .shimmer(),
             )
-            Spacer(modifier = Modifier.height(3.dp))
+            Spacer(modifier = Modifier.height(if (isAndroid) 6.dp else 3.dp))
             Box(
                 Modifier
-                    .width(260.dp)
-                    .height(21.dp)
-                    .clip(RoundedCornerShape(10))
+                    .then(if (isAndroid) Modifier.fillMaxWidth(0.50f) else Modifier.width(260.dp))
+                    .height(if (isAndroid) 13.dp else 21.dp)
+                    .clip(lineShape)
                     .background(LocalAppColors.current.shimmerBackground)
                     .shimmer(),
             )
@@ -127,15 +141,16 @@ fun QuickPicksShimmerItem() {
 
 @Composable
 fun QuickPicksShimmer() {
+    val isAndroid = getPlatform() == Platform.Android
+    val headerShape = if (isAndroid) SoiShapes.small else RoundedCornerShape(10)
     Column {
         Box(
             Modifier
-                .width(150.dp)
-                .height(36.dp)
                 .padding(vertical = 8.dp)
-                .background(
-                    color = LocalAppColors.current.shimmerBackground,
-                ).clip(RoundedCornerShape(10))
+                .width(150.dp)
+                .height(20.dp)
+                .clip(headerShape)
+                .background(color = LocalAppColors.current.shimmerBackground)
                 .shimmer(),
         )
         LazyColumn(userScrollEnabled = false) {
@@ -148,9 +163,47 @@ fun QuickPicksShimmer() {
 
 @Composable
 fun HomeShimmer() {
+    val isAndroid = getPlatform() == Platform.Android
+    val shimmerColor = LocalAppColors.current.shimmerBackground
     Column(
         Modifier.padding(horizontal = 15.dp),
     ) {
+        if (isAndroid) {
+            // Subtle editorial header skeleton matching HomeEditorialHeader to avoid jump on load.
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, bottom = 12.dp),
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.56f)
+                        .height(26.dp)
+                        .clip(SoiShapes.small)
+                        .background(shimmerColor)
+                        .shimmer(),
+                )
+                Spacer(modifier = Modifier.height(6.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth(0.72f)
+                        .height(14.dp)
+                        .clip(SoiShapes.small)
+                        .background(shimmerColor)
+                        .shimmer(),
+                )
+                Spacer(modifier = Modifier.height(12.dp))
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .clip(SoiShapes.full)
+                        .background(shimmerColor)
+                        .shimmer(),
+                )
+            }
+        }
         QuickPicksShimmer()
         LazyColumn(userScrollEnabled = false) {
             items(10) {

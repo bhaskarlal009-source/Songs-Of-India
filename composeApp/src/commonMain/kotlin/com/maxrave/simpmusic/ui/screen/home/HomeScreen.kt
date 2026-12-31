@@ -165,6 +165,7 @@ import com.maxrave.simpmusic.ui.component.QuickPicksItem
 import com.maxrave.simpmusic.ui.component.ReviewDialog
 import com.maxrave.simpmusic.ui.component.SectionHeaderButton
 import com.maxrave.simpmusic.ui.component.ShareSavedLyricsDialog
+import com.maxrave.simpmusic.ui.component.SoiGlassCard
 import com.maxrave.simpmusic.ui.component.homeCardAspectRatio
 import com.maxrave.simpmusic.ui.component.rememberHolderPainter
 import com.maxrave.simpmusic.ui.icon.Notifications
@@ -1675,6 +1676,7 @@ fun MoodMomentAndGenre(
                     MoodMomentAndGenreHomeItem(
                         title = item.title,
                         stripeColor = item.stripeColor,
+                        glassPill = isEditorial,
                     ) {
                         navController.navigate(
                             MoodDestination(
@@ -1787,29 +1789,46 @@ fun ChartData(
                     .fillMaxWidth()
                     .padding(vertical = 10.dp),
         )
-        LazyHorizontalGrid(
-            rows = GridCells.Fixed(3),
-            modifier = Modifier.height(240.dp).mouseDragScroll(lazyListState2, snapperFlingBehavior2),
-            state = lazyListState2,
-            flingBehavior = snapperFlingBehavior2,
-        ) {
-            items(chart.artists.itemArtists.size, key = { index ->
-                val item = chart.artists.itemArtists[index]
-                item.title + item.browseId + index
-            }) {
-                val data = chart.artists.itemArtists[it]
-                ItemArtistChart(
-                    onClick = {
-                        navController.navigate(
-                            ArtistDestination(
-                                channelId = data.browseId,
-                            ),
-                        )
-                    },
-                    data = data,
-                    widthDp = if (isPortrait) gridWidthDp else minOf(gridWidthDp, LandscapeGridItemMaxWidth),
-                )
+        val chartRowWidth =
+            ((if (isPortrait) gridWidthDp else minOf(gridWidthDp, LandscapeGridItemMaxWidth)) - if (isEditorial) 8.dp else 0.dp)
+                .coerceAtLeast(0.dp)
+        val artistsGrid: @Composable () -> Unit = {
+            LazyHorizontalGrid(
+                rows = GridCells.Fixed(3),
+                modifier = Modifier.fillMaxWidth().height(240.dp).mouseDragScroll(lazyListState2, snapperFlingBehavior2),
+                state = lazyListState2,
+                flingBehavior = snapperFlingBehavior2,
+            ) {
+                items(chart.artists.itemArtists.size, key = { index ->
+                    val item = chart.artists.itemArtists[index]
+                    item.title + item.browseId + index
+                }) {
+                    val data = chart.artists.itemArtists[it]
+                    ItemArtistChart(
+                        onClick = {
+                            navController.navigate(
+                                ArtistDestination(
+                                    channelId = data.browseId,
+                                ),
+                            )
+                        },
+                        data = data,
+                        widthDp = chartRowWidth,
+                        editorialStyle = isEditorial,
+                    )
+                }
             }
+        }
+        if (isEditorial) {
+            SoiGlassCard(
+                shape = SoiShapes.large,
+                contentPadding = 4.dp,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                artistsGrid()
+            }
+        } else {
+            artistsGrid()
         }
         HorizontalScrollBar(
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
@@ -1832,22 +1851,36 @@ fun ChartData(
             val podcastGridState = rememberLazyGridState()
             val podcastFlingBehavior =
                 rememberSnapFlingBehavior(SnapLayoutInfoProvider(lazyGridState = podcastGridState, snapPosition = SnapPosition.Start))
-            LazyHorizontalGrid(
-                rows = GridCells.Fixed(3),
-                modifier = Modifier.height(240.dp).mouseDragScroll(podcastGridState, podcastFlingBehavior),
-                state = podcastGridState,
-                flingBehavior = podcastFlingBehavior,
-            ) {
-                items(podcasts.shows.size, key = { index -> podcasts.shows[index].browseId + index }) {
-                    val data = podcasts.shows[it]
-                    ItemArtistChart(
-                        onClick = { navController.navigate(PodcastDestination(podcastId = data.browseId)) },
-                        data = data,
-                        widthDp = if (isPortrait) gridWidthDp else minOf(gridWidthDp, LandscapeGridItemMaxWidth),
-                        thumbnailShape = ArtworkShape,
-                        subtitle = data.subscribers,
-                    )
+            val podcastsGrid: @Composable () -> Unit = {
+                LazyHorizontalGrid(
+                    rows = GridCells.Fixed(3),
+                    modifier = Modifier.fillMaxWidth().height(240.dp).mouseDragScroll(podcastGridState, podcastFlingBehavior),
+                    state = podcastGridState,
+                    flingBehavior = podcastFlingBehavior,
+                ) {
+                    items(podcasts.shows.size, key = { index -> podcasts.shows[index].browseId + index }) {
+                        val data = podcasts.shows[it]
+                        ItemArtistChart(
+                            onClick = { navController.navigate(PodcastDestination(podcastId = data.browseId)) },
+                            data = data,
+                            widthDp = chartRowWidth,
+                            thumbnailShape = if (isEditorial) SoiShapes.small else ArtworkShape,
+                            subtitle = data.subscribers,
+                            editorialStyle = isEditorial,
+                        )
+                    }
                 }
+            }
+            if (isEditorial) {
+                SoiGlassCard(
+                    shape = SoiShapes.large,
+                    contentPadding = 4.dp,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    podcastsGrid()
+                }
+            } else {
+                podcastsGrid()
             }
             HorizontalScrollBar(
                 modifier = Modifier.fillMaxWidth().padding(top = 4.dp),

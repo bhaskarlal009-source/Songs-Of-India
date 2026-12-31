@@ -5,6 +5,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.Crossfade
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.LazyRow
@@ -44,6 +46,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalMinimumInteractiveComponentSize
 import androidx.compose.material3.MaterialTheme
@@ -126,6 +129,7 @@ import com.maxrave.simpmusic.ui.theme.LocalForceDarkText
 import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.SoiShapes
 import com.maxrave.simpmusic.ui.theme.displayFontFamily
+import com.maxrave.simpmusic.ui.theme.monoFontFamily
 import com.maxrave.simpmusic.ui.theme.typo
 import com.maxrave.simpmusic.viewModel.HomeViewModel
 import com.maxrave.simpmusic.viewModel.base.BaseViewModel
@@ -1368,8 +1372,46 @@ fun MoodMomentAndGenreHomeItem(
     stripeColor: Long,
     // Fill a grid cell instead of the fixed 160dp.
     fillMaxWidth: Boolean = false,
+    // Opt-in Songs of India glass pill styling; defaults to false so BrowseScreen stays unchanged.
+    glassPill: Boolean = false,
     onClick: () -> Unit,
 ) {
+    if (glassPill) {
+        val isDark = LocalIsDarkTheme.current
+        Surface(
+            onClick = onClick,
+            shape = SoiShapes.default,
+            color = MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = if (isDark) 0.72f else 0.86f),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
+            modifier =
+                (if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp))
+                    .height(50.dp)
+                    .padding(horizontal = 6.dp, vertical = 5.dp),
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Box(
+                    modifier =
+                        Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color(stripeColor)),
+                )
+                Text(
+                    text = title,
+                    style = typo().titleSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        return
+    }
     ElevatedCard(
         elevation =
             CardDefaults.cardElevation(
@@ -1511,7 +1553,9 @@ fun ItemArtistChart(
     // The chart's podcast rows reuse this row: a square cover, and the author shown as-is.
     thumbnailShape: Shape = CircleShape,
     subtitle: String? = null,
+    editorialStyle: Boolean = false,
 ) {
+    val isDark = LocalIsDarkTheme.current
     Box(
         Modifier
             .wrapContentSize()
@@ -1528,18 +1572,54 @@ fun ItemArtistChart(
                     .width(widthDp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = data.rank,
-                style = typo().titleLarge,
-                textAlign = TextAlign.Center,
-                maxLines = 1,
-                modifier =
-                    Modifier
-                        .wrapContentSize(Alignment.Center)
-                        .align(Alignment.CenterVertically)
-                        .padding(end = 20.dp),
-            )
+            if (editorialStyle) {
+                Text(
+                    text = data.rank,
+                    style =
+                        typo().bodyMedium.copy(
+                            fontFamily = monoFontFamily(),
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp,
+                            fontFeatureSettings = "tnum",
+                        ),
+                    color = MaterialTheme.colorScheme.primary,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .padding(end = 12.dp)
+                            .widthIn(min = 28.dp)
+                            .align(Alignment.CenterVertically),
+                )
+            } else {
+                Text(
+                    text = data.rank,
+                    style = typo().titleLarge,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1,
+                    modifier =
+                        Modifier
+                            .wrapContentSize(Alignment.Center)
+                            .align(Alignment.CenterVertically)
+                            .padding(end = 20.dp),
+                )
+            }
             val thumb = data.thumbnails.lastOrNull()?.url
+            val ringBorder =
+                if (editorialStyle && thumbnailShape == CircleShape) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color =
+                            if (isDark) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            },
+                        shape = CircleShape,
+                    )
+                } else {
+                    Modifier
+                }
             AsyncImage(
                 model =
                     ImageRequest
@@ -1557,7 +1637,8 @@ fun ItemArtistChart(
                     Modifier
                         .align(Alignment.CenterVertically)
                         .size(60.dp)
-                        .clip(thumbnailShape),
+                        .clip(thumbnailShape)
+                        .then(ringBorder),
             )
             Column(
                 Modifier
