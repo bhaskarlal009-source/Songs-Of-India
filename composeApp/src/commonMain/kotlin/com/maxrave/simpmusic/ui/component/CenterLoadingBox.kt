@@ -17,13 +17,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun CenterLoadingBox(modifier: Modifier) {
+fun CenterLoadingBox(
+    modifier: Modifier,
+    containerColor: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    indicatorColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+) {
     var containerShape by remember {
         mutableStateOf(LoadingIndicatorDefaults.IndeterminateIndicatorPolygons.first())
     }
@@ -48,8 +53,8 @@ fun CenterLoadingBox(modifier: Modifier) {
                     Modifier
                         .size(56.dp),
                 polygons = LoadingIndicatorDefaults.IndeterminateIndicatorPolygons,
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
-                indicatorColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                containerColor = containerColor,
+                indicatorColor = indicatorColor,
                 containerShape = shape.toShape(),
             )
         }

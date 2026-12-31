@@ -253,6 +253,22 @@ fun HomeSectionHeader(
             visible = (data.thumbnail?.lastOrNull() != null),
             modifier = Modifier.align(Alignment.CenterVertically),
         ) {
+            val isDark = LocalIsDarkTheme.current
+            val avatarRing =
+                if (editorialTypography) {
+                    Modifier.border(
+                        width = 1.dp,
+                        color =
+                            if (isDark) {
+                                MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                            },
+                        shape = CircleShape,
+                    )
+                } else {
+                    Modifier
+                }
             AsyncImage(
                 model =
                     ImageRequest
@@ -273,7 +289,7 @@ fun HomeSectionHeader(
                         .size(36.dp)
                         .clip(
                             CircleShape,
-                        ),
+                        ).then(avatarRing),
             )
         }
         Column(
@@ -654,12 +670,13 @@ fun HomeItemContentPlaylist(
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(thumbSize)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
+    val cardClipShape = if (editorialCard) SoiShapes.default else RoundedCornerShape(8.dp)
     Box(
         Modifier
             .then(hoverModifier)
             .wrapContentSize()
             .focusable(true)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(cardClipShape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -1073,13 +1090,14 @@ fun HomeItemSong(
 ) {
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(160.dp)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
+    val cardClipShape = if (editorialCard) SoiShapes.default else RoundedCornerShape(8.dp)
     Box(
         modifier =
             Modifier
                 .then(hoverModifier)
                 .fillMaxSize()
                 .focusable(true)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(cardClipShape)
                 .combinedClickable(
                     onClick = onClick,
                     onLongClick = onLongClick,
@@ -1186,12 +1204,13 @@ fun HomeItemVideo(
     val titleColor = if (forceDark) Color.White else MaterialTheme.colorScheme.onSurface
     val textWidth = if (fillMaxWidth) Modifier.fillMaxWidth() else Modifier.width(284.5.dp)
     val (hoverModifier, hovered) = rememberCardHover(enabled = onPlay != null)
+    val cardClipShape = if (editorialCard) SoiShapes.default else RoundedCornerShape(8.dp)
     Box(
         Modifier
             .then(hoverModifier)
             .fillMaxSize()
             .focusable(true)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(cardClipShape)
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -1669,7 +1688,7 @@ fun ItemArtistChart(
             Column(
                 Modifier
                     .padding(start = 15.dp)
-                    .width(160.dp)
+                    .then(if (editorialStyle) Modifier.weight(1f) else Modifier.width(160.dp))
                     .align(Alignment.CenterVertically),
             ) {
                 Text(

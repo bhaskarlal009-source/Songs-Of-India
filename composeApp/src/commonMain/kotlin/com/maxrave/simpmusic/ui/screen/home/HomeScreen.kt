@@ -14,6 +14,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.snapping.SnapLayoutInfoProvider
 import androidx.compose.foundation.gestures.snapping.SnapPosition
@@ -994,6 +995,18 @@ fun HomeScreen(
                                         Modifier
                                             .fillMaxWidth()
                                             .height(200.dp),
+                                    containerColor =
+                                        if (isAndroidHome) {
+                                            MaterialTheme.colorScheme.surfaceContainerHigh
+                                        } else {
+                                            MaterialTheme.colorScheme.surfaceContainerHighest
+                                        },
+                                    indicatorColor =
+                                        if (isAndroidHome) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                 )
                             }
                         }
@@ -1082,6 +1095,18 @@ fun HomeScreen(
                                                     Modifier
                                                         .fillMaxWidth()
                                                         .height(400.dp),
+                                                containerColor =
+                                                    if (isAndroidHome) {
+                                                        MaterialTheme.colorScheme.surfaceContainerHigh
+                                                    } else {
+                                                        MaterialTheme.colorScheme.surfaceContainerHighest
+                                                    },
+                                                indicatorColor =
+                                                    if (isAndroidHome) {
+                                                        MaterialTheme.colorScheme.primary
+                                                    } else {
+                                                        MaterialTheme.colorScheme.onSurfaceVariant
+                                                    },
                                             )
                                         }
                                     }
@@ -1310,7 +1335,7 @@ private fun HomeEditorialHeader(
                 Icon(
                     imageVector = SimpIcons.Search,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.85f),
                     modifier = Modifier.size(20.dp),
                 )
                 Text(
@@ -1416,6 +1441,7 @@ private fun HomeAccountButton(
                 else -> Res.string.good_night
             },
         )
+    val isEditorial = getPlatform() == Platform.Android
     Box {
         AccountAvatar(
             signedIn = signedIn,
@@ -1423,6 +1449,7 @@ private fun HomeAccountButton(
             // The Create pill's height, as Apple sizes an avatar like the glass buttons beside it.
             size = 44.dp,
             contentDescription = displayName,
+            editorialRing = isEditorial,
             modifier = Modifier.clickable { menuOpen = true },
         )
         DropdownMenu(
@@ -1447,6 +1474,7 @@ private fun HomeAccountButton(
                     thumbnailUrl = thumbnailUrl,
                     size = 40.dp,
                     contentDescription = null,
+                    editorialRing = isEditorial,
                 )
                 Column {
                     Text(text = displayName, style = typo().titleSmall, maxLines = 1)
@@ -1486,11 +1514,29 @@ private fun AccountAvatar(
     size: Dp,
     contentDescription: String?,
     modifier: Modifier = Modifier,
+    editorialRing: Boolean = false,
 ) {
+    val isDark = LocalIsDarkTheme.current
+    val ringBorder =
+        if (editorialRing) {
+            Modifier.border(
+                width = 1.dp,
+                color =
+                    if (isDark) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                    },
+                shape = CircleShape,
+            )
+        } else {
+            Modifier
+        }
     val avatarModifier =
         Modifier
             .size(size)
             .clip(CircleShape)
+            .then(ringBorder)
             .then(modifier)
     if (signedIn && !thumbnailUrl.isNullOrBlank()) {
         AsyncImage(
@@ -1652,19 +1698,19 @@ fun MoodMomentAndGenre(
     mood: Mood,
     navController: NavController,
 ) {
+    val isEditorial = getPlatform() == Platform.Android
     Column(
         Modifier
             .padding(vertical = 8.dp),
     ) {
         Text(
             text = stringResource(Res.string.let_s_pick_a_playlist_for_you),
-            style = typo().bodyMedium,
+            style = if (isEditorial) typo().bodySmall else typo().bodyMedium,
         )
         // One block per section YouTube returned, headed by ITS OWN title. Hard-coding
         // "Moods & moment" / "Genre" here (and reading mood.moodsMoments / mood.genres by
         // index) mislabelled every row as soon as a signed-in account got an extra
         // "For you" section, and hid the real Genres section altogether.
-        val isEditorial = getPlatform() == Platform.Android
         mood.sections.forEach { section ->
             val gridState = rememberLazyGridState()
             val flingBehavior = rememberSnapFlingBehavior(SnapLayoutInfoProvider(lazyGridState = gridState))
@@ -1714,7 +1760,7 @@ fun ChartTitle() {
     Column {
         Text(
             text = stringResource(Res.string.what_is_best_choice_today),
-            style = typo().bodyMedium,
+            style = if (isEditorial) typo().bodySmall else typo().bodyMedium,
         )
         Text(
             text = stringResource(Res.string.chart),
