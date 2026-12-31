@@ -1312,6 +1312,7 @@ private fun HomeEditorialHeader(
     }
 }
 
+@Composable
 private fun editorialSectionTitleStyle(
     base: androidx.compose.ui.text.TextStyle,
     editorial: Boolean,
