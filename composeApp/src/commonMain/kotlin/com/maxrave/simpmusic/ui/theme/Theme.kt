@@ -7,6 +7,8 @@ import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material.ripple.RippleAlpha
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LocalRippleConfiguration
@@ -58,6 +60,118 @@ val LocalAppColors = staticCompositionLocalOf { DarkAppColors }
 
 /** The one corner every rounded artwork takes — covers, thumbnails, sleeves — as Spotify's 4dp. */
 val ArtworkShape = RoundedCornerShape(4.dp)
+
+/** Corner geometry tokens from the Songs of India Premium design system. */
+object SoiShapes {
+    val small = RoundedCornerShape(8.dp)
+    val default = RoundedCornerShape(12.dp)
+    val medium = RoundedCornerShape(16.dp)
+    val large = RoundedCornerShape(20.dp)
+    val extraLarge = RoundedCornerShape(28.dp)
+    val full = RoundedCornerShape(percent = 50)
+}
+
+/** Spacing rhythm tokens from the Songs of India Premium design system. */
+object SoiSpacing {
+    val xs = 4.dp
+    val sm = 8.dp
+    val md = 16.dp
+    val lg = 24.dp
+    val xl = 32.dp
+    val pageMargin = 20.dp
+    val section = 28.dp
+}
+
+/** Explicit Songs of India Premium dark color scheme (Midnight Navy + Antique Gold). */
+private val SoiDarkColorScheme =
+    darkColorScheme(
+        primary = soiAntiqueGold,
+        onPrimary = soiMidnightNavy,
+        primaryContainer = soiNavyHigh,
+        onPrimaryContainer = soiWarmIvory,
+        secondary = soiMutedTerracotta,
+        onSecondary = soiMidnightNavy,
+        secondaryContainer = soiNavyContainer,
+        onSecondaryContainer = soiWarmIvory,
+        tertiary = soiHeritageGreen,
+        onTertiary = soiWarmIvory,
+        tertiaryContainer = soiNavyLow,
+        onTertiaryContainer = soiWarmIvory,
+        background = soiMidnightNavy,
+        onBackground = soiWarmIvory,
+        surface = soiMidnightNavy,
+        onSurface = soiWarmIvory,
+        surfaceVariant = soiNavyContainer,
+        onSurfaceVariant = soiLavenderMist,
+        surfaceTint = soiAntiqueGold,
+        surfaceBright = soiNavyHigh,
+        surfaceDim = soiNavyDim,
+        surfaceContainerLowest = soiNavyLowest,
+        surfaceContainerLow = soiNavyLow,
+        surfaceContainer = soiNavyContainer,
+        surfaceContainerHigh = soiNavyHigh,
+        surfaceContainerHighest = soiNavyHigh,
+        outline = soiOutlineDark,
+        outlineVariant = soiOutlineVariantDark,
+        error = soiError,
+        onError = soiOnError,
+        inverseSurface = soiWarmIvory,
+        inverseOnSurface = soiMidnightNavy,
+        inversePrimary = soiDeepMidnightNavy,
+    )
+
+/** Pure-black AMOLED variant retaining Antique Gold accents and Midnight Navy containers. */
+private val SoiAmoledColorScheme =
+    SoiDarkColorScheme.copy(
+        background = Color.Black,
+        surface = Color.Black,
+        surfaceDim = Color.Black,
+        surfaceContainerLowest = Color.Black,
+        surfaceContainerLow = soiInkBlack,
+        surfaceContainer = soiNavyLowest,
+        surfaceContainerHigh = soiNavyLow,
+        surfaceContainerHighest = soiNavyContainer,
+        onBackground = Color.White,
+        onSurface = Color.White,
+    )
+
+/** Explicit Songs of India Premium light color scheme (Warm Alabaster + Deep Midnight Navy). */
+private val SoiLightColorScheme =
+    lightColorScheme(
+        primary = soiDeepMidnightNavy,
+        onPrimary = soiWarmAlabaster,
+        primaryContainer = soiParchmentHigh,
+        onPrimaryContainer = soiDeepMidnightNavy,
+        secondary = soiTerracottaLight,
+        onSecondary = Color.White,
+        secondaryContainer = soiParchment,
+        onSecondaryContainer = soiDeepMidnightNavy,
+        tertiary = soiHeritageGreenLight,
+        onTertiary = Color.White,
+        tertiaryContainer = soiParchmentLow,
+        onTertiaryContainer = soiDeepMidnightNavy,
+        background = soiWarmAlabaster,
+        onBackground = soiDeepMidnightNavy,
+        surface = soiWarmAlabaster,
+        onSurface = soiDeepMidnightNavy,
+        surfaceVariant = soiParchment,
+        onSurfaceVariant = soiCharcoalMuted,
+        surfaceTint = soiAntiqueGoldLight,
+        surfaceBright = Color.White,
+        surfaceDim = soiAlabasterDim,
+        surfaceContainerLowest = Color.White,
+        surfaceContainerLow = soiParchmentLow,
+        surfaceContainer = soiParchment,
+        surfaceContainerHigh = soiParchmentHigh,
+        surfaceContainerHighest = soiAlabasterDim,
+        outline = soiOutlineLight,
+        outlineVariant = soiOutlineVariantLight,
+        error = soiError,
+        onError = soiOnError,
+        inverseSurface = soiMidnightNavy,
+        inverseOnSurface = soiWarmIvory,
+        inversePrimary = soiAntiqueGold,
+    )
 
 /** True in dark theme. Provided by [AppTheme] so platform glass (blur/tint) can adapt reliably. */
 val LocalIsDarkTheme = staticCompositionLocalOf { true }
@@ -165,35 +279,33 @@ fun AppTheme(
         } else {
             null
         }
-    val seedColor =
-        if (themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM) {
-            customThemeColor ?: seed
-        } else {
-            seed
-        }
-    // Light pins the neutrals to a neutral-grey ramp (the seed otherwise tints them warm/cream);
-    // dark keeps the generated neutrals as they are.
     val colorScheme =
-        wallpaperScheme
-            ?: rememberDynamicColorScheme(
-                seedColor = seedColor,
-                isDark = isDark,
-                // AMOLED theme: MaterialKolor pins background/surface to #000 and onBackground/onSurface to #FFF.
-                isAmoled = isAmoled,
-                style = PaletteStyle.TonalSpot,
-                modifyColorScheme = { cs -> if (isDark) cs else cs.withNeutralLightSurfaces() },
-            )
+        when {
+            wallpaperScheme != null -> wallpaperScheme
+            themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM && customThemeColor != null ->
+                rememberDynamicColorScheme(
+                    seedColor = customThemeColor,
+                    isDark = isDark,
+                    isAmoled = isAmoled,
+                    style = PaletteStyle.TonalSpot,
+                    modifyColorScheme = { cs -> if (isDark) cs else cs.withNeutralLightSurfaces() },
+                )
+            isAmoled -> SoiAmoledColorScheme
+            isDark -> SoiDarkColorScheme
+            else -> SoiLightColorScheme
+        }
     // Immersive screens stay dark even at light theme (see [ForceDarkContent]). Resolve their scheme
     // once here instead of letting every such subtree build a palette of its own.
     val forcedDarkScheme =
-        if (isDark) {
-            colorScheme
-        } else {
-            rememberDynamicColorScheme(
-                seedColor = seedColor,
-                isDark = true,
-                style = PaletteStyle.TonalSpot,
-            )
+        when {
+            isDark -> colorScheme
+            themeColorSource == DataStoreManager.THEME_COLOR_CUSTOM && customThemeColor != null ->
+                rememberDynamicColorScheme(
+                    seedColor = customThemeColor,
+                    isDark = true,
+                    style = PaletteStyle.TonalSpot,
+                )
+            else -> SoiDarkColorScheme
         }
     SystemBarAppearanceEffect(isDark)
     MaterialExpressiveTheme(

@@ -17,12 +17,40 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.sp
 import org.jetbrains.compose.resources.Font
 import simpmusic.composeapp.generated.resources.Res
-import simpmusic.composeapp.generated.resources.poppins_medium
+import simpmusic.composeapp.generated.resources.playfair_display_medium
+import simpmusic.composeapp.generated.resources.playfair_display_semibold
+import simpmusic.composeapp.generated.resources.raleway_medium
+import simpmusic.composeapp.generated.resources.raleway_regular
+import simpmusic.composeapp.generated.resources.raleway_semibold
+import simpmusic.composeapp.generated.resources.red_hat_mono_medium
+import simpmusic.composeapp.generated.resources.red_hat_mono_regular
 
+/** Primary UI and body font family (Raleway — SIL OFL 1.1). */
 @Composable
 fun fontFamily(): FontFamily =
     FontFamily(
-        Font(Res.font.poppins_medium, FontWeight.Normal, FontStyle.Normal),
+        Font(Res.font.raleway_regular, FontWeight.Normal, FontStyle.Normal),
+        Font(Res.font.raleway_medium, FontWeight.Medium, FontStyle.Normal),
+        Font(Res.font.raleway_semibold, FontWeight.SemiBold, FontStyle.Normal),
+        Font(Res.font.raleway_semibold, FontWeight.Bold, FontStyle.Normal),
+    )
+
+/** Editorial display and heading font family (Playfair Display — SIL OFL 1.1). */
+@Composable
+fun displayFontFamily(): FontFamily =
+    FontFamily(
+        Font(Res.font.playfair_display_medium, FontWeight.Normal, FontStyle.Normal),
+        Font(Res.font.playfair_display_medium, FontWeight.Medium, FontStyle.Normal),
+        Font(Res.font.playfair_display_semibold, FontWeight.SemiBold, FontStyle.Normal),
+        Font(Res.font.playfair_display_semibold, FontWeight.Bold, FontStyle.Normal),
+    )
+
+/** Monospace font family for tabular durations and timecodes (Red Hat Mono — SIL OFL 1.1). */
+@Composable
+fun monoFontFamily(): FontFamily =
+    FontFamily(
+        Font(Res.font.red_hat_mono_regular, FontWeight.Normal, FontStyle.Normal),
+        Font(Res.font.red_hat_mono_medium, FontWeight.Medium, FontStyle.Normal),
     )
 
 /**
@@ -37,12 +65,13 @@ fun typo(
     colorScheme: ColorScheme = MaterialTheme.colorScheme,
     forceDark: Boolean = LocalForceDarkText.current,
 ): Typography {
-    val fontFamily = fontFamily()
+    val bodyFontFamily = fontFamily()
+    val headingFontFamily = displayFontFamily()
 
     // Titles were pure white, everything else muted gray (#A8A8A8) in the old dark-only palette.
     // forceDark keeps that; otherwise both come from the scheme (theme-aware light/dark).
-    val titleColor = if (forceDark) Color.White else colorScheme.onBackground
-    val bodyColor = if (forceDark) Color(0xFFA8A8A8) else colorScheme.onSurfaceVariant
+    val titleColor = if (forceDark) soiWarmIvory else colorScheme.onBackground
+    val bodyColor = if (forceDark) soiLavenderMist else colorScheme.onSurfaceVariant
 
     // Right-to-left layouts only. Compose gives every paragraph the layout's direction unless told
     // otherwise (TextStyle.resolveTextDirection), so a Latin title or URL was laid out right-to-left:
@@ -61,64 +90,76 @@ fun typo(
              */
             titleSmall =
                 TextStyle(
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = fontFamily,
+                    lineHeight = 18.sp,
+                    letterSpacing = 0.1.sp,
+                    fontFamily = bodyFontFamily,
                     color = titleColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
             titleMedium =
                 TextStyle(
-                    fontSize = 18.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = fontFamily,
+                    lineHeight = 22.sp,
+                    fontFamily = bodyFontFamily,
                     color = titleColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
             titleLarge =
                 TextStyle(
-                    fontSize = 25.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = fontFamily,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 30.sp,
+                    letterSpacing = (-0.2).sp,
+                    fontFamily = headingFontFamily,
                     color = titleColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
             bodySmall =
                 TextStyle(
-                    fontSize = 11.sp,
+                    fontSize = 12.sp,
                     fontWeight = FontWeight.Normal,
-                    fontFamily = fontFamily,
+                    lineHeight = 16.sp,
+                    letterSpacing = 0.2.sp,
+                    fontFamily = bodyFontFamily,
                     color = bodyColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
             bodyMedium =
                 TextStyle(
-                    fontSize = 13.sp,
+                    fontSize = 14.sp,
                     fontWeight = FontWeight.Normal,
-                    fontFamily = fontFamily,
+                    lineHeight = 20.sp,
+                    letterSpacing = 0.15.sp,
+                    fontFamily = bodyFontFamily,
                     color = bodyColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
             bodyLarge =
                 TextStyle(
-                    fontSize = 18.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Normal,
-                    fontFamily = fontFamily,
+                    lineHeight = 22.sp,
+                    fontFamily = bodyFontFamily,
                     color = bodyColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
             displayLarge =
                 TextStyle(
-                    fontSize = 20.sp,
-                    fontWeight = FontWeight.Normal,
-                    fontFamily = fontFamily,
-                    color = bodyColor,
+                    fontSize = 28.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    lineHeight = 34.sp,
+                    letterSpacing = (-0.3).sp,
+                    fontFamily = headingFontFamily,
+                    color = titleColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
@@ -126,8 +167,9 @@ fun typo(
                 TextStyle(
                     fontSize = 20.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = fontFamily,
-                    color = bodyColor,
+                    lineHeight = 26.sp,
+                    fontFamily = bodyFontFamily,
+                    color = titleColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
@@ -135,8 +177,9 @@ fun typo(
                 TextStyle(
                     fontSize = 23.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = fontFamily,
-                    color = bodyColor,
+                    lineHeight = 30.sp,
+                    fontFamily = bodyFontFamily,
+                    color = titleColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
                 ),
@@ -144,7 +187,9 @@ fun typo(
                 TextStyle(
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    fontFamily = fontFamily,
+                    lineHeight = 20.sp,
+                    letterSpacing = 0.2.sp,
+                    fontFamily = bodyFontFamily,
                     color = bodyColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
@@ -153,7 +198,9 @@ fun typo(
                 TextStyle(
                     fontSize = 14.sp,
                     fontWeight = FontWeight.SemiBold,
-                    fontFamily = fontFamily,
+                    lineHeight = 18.sp,
+                    letterSpacing = 0.2.sp,
+                    fontFamily = bodyFontFamily,
                     color = bodyColor,
                     textDirection = textDirection,
                     textAlign = textAlign,
