@@ -12,9 +12,12 @@ import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -26,9 +29,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -41,10 +50,16 @@ import com.maxrave.simpmusic.ui.theme.LocalIsDarkTheme
 import com.maxrave.simpmusic.ui.theme.SoiShapes
 import com.maxrave.simpmusic.ui.theme.displayFontFamily
 import com.maxrave.simpmusic.ui.theme.monoFontFamily
-import com.maxrave.simpmusic.ui.theme.soiInkBlack
 import org.jetbrains.compose.resources.painterResource
 import simpmusic.composeapp.generated.resources.Res
 import simpmusic.composeapp.generated.resources.mithila_backdrop
+import kotlin.math.hypot
+
+// Matches Stitch Home reference: image_1.png (896×1200) at w-80 (320dp), -top-6 (-24dp), -right-14 (+56dp).
+private val MITHILA_ARTWORK_WIDTH = 320.dp
+private const val MITHILA_ASPECT_RATIO = 896f / 1200f
+private val MITHILA_OFFSET_X = 56.dp
+private val MITHILA_OFFSET_Y = (-24).dp
 
 /**
  * Ambient full-screen backdrop blending the subtle Mithila singing-woman artwork into the active
@@ -62,49 +77,49 @@ fun MithilaBackdrop(
     val baseColor = MaterialTheme.colorScheme.background
     val effectiveAlpha =
         artworkAlpha ?: when {
-            isAmoled -> 0.14f
-            isDark -> 0.22f
-            else -> 0.08f
+            isAmoled -> 0.20f
+            isDark -> 0.30f
+            else -> 0.15f
         }
 
     Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(baseColor),
+                .background(baseColor)
+                .clipToBounds(),
     ) {
         Image(
             painter = painterResource(Res.drawable.mithila_backdrop),
             contentDescription = null,
             contentScale = ContentScale.Crop,
-            alignment = Alignment.TopEnd,
+            alignment = Alignment.TopCenter,
             modifier =
                 Modifier
-                    .fillMaxSize()
-                    .alpha(effectiveAlpha),
-        )
-        Box(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            colors =
-                                if (isDark) {
-                                    listOf(
-                                        baseColor.copy(alpha = 0.25f),
-                                        baseColor.copy(alpha = 0.55f),
-                                        (if (isAmoled) Color.Black else soiInkBlack).copy(alpha = 0.85f),
-                                    )
-                                } else {
-                                    listOf(
-                                        baseColor.copy(alpha = 0.65f),
-                                        baseColor.copy(alpha = 0.82f),
-                                        baseColor.copy(alpha = 0.94f),
-                                    )
-                                },
-                        ),
-                    ),
+                    .align(Alignment.TopEnd)
+                    .offset(x = MITHILA_OFFSET_X, y = MITHILA_OFFSET_Y)
+                    .width(MITHILA_ARTWORK_WIDTH)
+                    .aspectRatio(MITHILA_ASPECT_RATIO)
+                    .alpha(effectiveAlpha)
+                    .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                    .drawWithContent {
+                        drawContent()
+                        val center = Offset(size.width * 0.65f, size.height * 0.40f)
+                        val dx = maxOf(center.x, size.width - center.x)
+                        val dy = maxOf(center.y, size.height - center.y)
+                        val radius = hypot(dx, dy)
+                        drawRect(
+                            brush =
+                                Brush.radialGradient(
+                                    0.00f to Color.Black,
+                                    0.25f to Color.Black,
+                                    0.63f to Color.Transparent,
+                                    center = center,
+                                    radius = radius,
+                                ),
+                            blendMode = BlendMode.DstIn,
+                        )
+                    },
         )
         content()
     }

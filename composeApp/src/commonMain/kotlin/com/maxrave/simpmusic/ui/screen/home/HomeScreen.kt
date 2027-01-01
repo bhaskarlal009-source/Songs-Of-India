@@ -760,9 +760,9 @@ fun HomeScreen(
     val isAmoledTheme = LocalIsAmoled.current
     val homeBackdropAlpha =
         when {
-            isAmoledTheme -> 0.11f
-            isDarkTheme -> 0.16f
-            else -> 0.07f
+            isAmoledTheme -> 0.20f
+            isDarkTheme -> 0.30f
+            else -> 0.15f
         }
     val homeRootContent: @Composable () -> Unit = {
     Box {
